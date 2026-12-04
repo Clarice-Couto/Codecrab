@@ -144,6 +144,15 @@ assert.equal(found.docs[0].get('code'), me.code);
 await addDoc(collection(F.db, 'audit'), { type: 'rescue', actor: FOUNDER, pid: me.pid, at: serverTimestamp() });
 ok('founder acha o código pelo e-mail (resgate registrado)');
 
+// LGPD: exclusão a pedido
+await assert.rejects(httpsCallable(A.fns, 'deleteParticipant')({ email }), (e) => e.code === 'functions/permission-denied');
 unsub();
+const { data: del } = await httpsCallable(F.fns, 'deleteParticipant')({ email });
+assert.equal(del.deleted, true);
+assert.equal((await getDoc(doc(F.db, 'codes', me.code))).exists(), false);
+assert.equal((await getDocs(query(collection(F.db, 'marks'), where('pid', '==', me.pid)))).size, 0);
+assert.equal((await getDocs(query(collection(F.db, 'participants'), where('email', '==', email)))).size, 0);
+ok('exclusão LGPD apaga cadastro, código e etapas (só founder pode)');
+
 console.log('\nsmoke founder: tudo certo');
 process.exit(0);
