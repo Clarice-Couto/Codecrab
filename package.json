@@ -14,7 +14,9 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && npm --prefix functions run build",
-    "postinstall": "npm --prefix functions install"
+    "postinstall": "npm --prefix functions install",
+    "seed": "node functions/scripts/seed.mjs",
+    "test:smoke": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-crab-quest \"node scripts/smoke-cadastro.mjs\""
   },
   "dependencies": {
     "@fontsource-variable/google-sans-flex": "^5.3.2",
