@@ -24,7 +24,15 @@ service cloud.firestore {
     // ---------- Configuração ----------
     match /config/stages {
       allow read: if signedIn();
-      allow write: if false; // entra na fatia do admin
+      // Admin (founders) edita etapas. activeIds é derivado de stages e é o
+      // que as regras de marcação consultam.
+      allow write: if isFounder()
+        && request.resource.data.keys().hasOnly(['stages', 'activeIds', 'updatedAt', 'updatedBy'])
+        && request.resource.data.stages is list
+        && request.resource.data.stages.size() <= 30
+        && request.resource.data.activeIds is list
+        && request.resource.data.updatedBy == request.auth.token.email
+        && request.resource.data.updatedAt == request.time;
     }
 
     match /founders/{email} {
