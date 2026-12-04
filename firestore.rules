@@ -1,9 +1,60 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Regras reais entram junto com cada fatia. Por padrão, tudo fechado.
-    match /{document=**} {
+
+    // ---------- Quem é quem ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Founder = login Google com e-mail na allowlist founders/{email}.
+    function isFounder() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/founders/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/founders/$(request.auth.token.email)).data.active == true;
+    }
+
+    // Participante = sessão anônima com o claim pid (gravado pela function register/recover).
+    function myPid() {
+      return signedIn() ? request.auth.token.get('pid', '') : '';
+    }
+
+    // ---------- Configuração ----------
+    match /config/stages {
+      allow read: if signedIn();
+      allow write: if false; // entra na fatia do admin
+    }
+
+    match /founders/{email} {
+      allow read: if signedIn() && request.auth.token.email == email;
+      allow write: if false; // gerenciado por script (ver README)
+    }
+
+    // ---------- Participantes ----------
+    // Escrita só pelas Cloud Functions (Admin SDK ignora estas regras).
+    match /participants/{pid} {
+      allow read: if myPid() == pid || isFounder();
+      allow write: if false;
+    }
+
+    // Índice código → primeiro nome. Só founders leem (cache offline do painel).
+    match /codes/{code} {
+      allow read: if isFounder();
+      allow write: if false;
+    }
+
+    // ---------- Internos (só servidor) ----------
+    match /emails/{key} {
       allow read, write: if false;
+    }
+    match /ratelimits/{key} {
+      allow read, write: if false;
+    }
+    match /audit/{id} {
+      allow read: if isFounder();
+      allow write: if false;
     }
   }
 }
