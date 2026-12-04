@@ -13,3 +13,5 @@ emulator-data/
 .DS_Store
 .vscode/
 coverage/
+qr-crab-quest.svg
+qr-crab-quest.png

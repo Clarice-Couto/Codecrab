@@ -18,7 +18,8 @@
     "seed": "node functions/scripts/seed.mjs",
     "test:smoke": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-crab-quest \"node functions/scripts/seed.mjs && node scripts/smoke-cadastro.mjs && node scripts/smoke-founder.mjs\"",
     "dev:mark": "node functions/scripts/dev-mark.mjs",
-    "test:load": "node scripts/load-test.mjs"
+    "test:load": "node scripts/load-test.mjs",
+    "qr": "node scripts/qr.mjs"
   },
   "dependencies": {
     "@fontsource-variable/google-sans-flex": "^5.3.2",
@@ -32,6 +33,7 @@
     "concurrently": "^10.1.0",
     "firebase-tools": "^15.38.1",
     "playwright-core": "^1.65.2",
+    "qrcode": "^1.5.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
