@@ -6,3 +6,8 @@ import './styles/components.css';
 import { App } from './App';
 
 render(<App />, document.getElementById('app')!);
+
+// Só em produção: em dev o service worker atrapalharia o hot reload.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
