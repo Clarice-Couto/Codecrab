@@ -1,4 +1,4 @@
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { browserPopupRedirectResolver, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { clearIndexedDbPersistence, doc, getDoc, terminate } from 'firebase/firestore';
 import { useEffect, useState } from 'preact/hooks';
 import { auth, db } from '../lib/firebase';
@@ -52,7 +52,7 @@ export function useFounder() {
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      await signInWithPopup(auth, provider);
+      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
     } catch (e) {
       const code = (e as { code?: string }).code ?? '';
       if (code.includes('popup-closed') || code.includes('cancelled')) return;

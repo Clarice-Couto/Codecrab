@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth';
 import {
   connectFirestoreEmulator,
   initializeFirestore,
@@ -19,7 +19,9 @@ export const app = initializeApp({
   appId: env.VITE_FIREBASE_APP_ID || undefined,
 });
 
-export const auth = getAuth(app);
+// Sem popupRedirectResolver aqui: só o painel dos founders usa login Google,
+// e ele carrega o resolver sob demanda (deixa o app do participante leve).
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 
 // Cache persistente (IndexedDB): a tela abre sem rede e as escritas do
 // founder ficam numa fila que o SDK reenvia quando a conexão volta.
