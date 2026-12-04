@@ -35,9 +35,19 @@ initializeApp({ projectId: project });
 const db = getFirestore();
 
 const stagesRef = db.doc('config/stages');
-if (!(await stagesRef.get()).exists) {
-  await stagesRef.set({ stages: STAGES, updatedAt: FieldValue.serverTimestamp(), updatedBy: 'seed' });
+const current = await stagesRef.get();
+if (!current.exists) {
+  await stagesRef.set({
+    stages: STAGES,
+    // Lista derivada usada pelas regras do Firestore (o painel admin mantém).
+    activeIds: STAGES.filter((s) => s.active).map((s) => s.id),
+    updatedAt: FieldValue.serverTimestamp(),
+    updatedBy: 'seed',
+  });
   console.log(`✓ ${STAGES.length} etapas criadas`);
+} else if (!current.get('activeIds')) {
+  await stagesRef.update({ activeIds: current.get('stages').filter((s) => s.active).map((s) => s.id) });
+  console.log('✓ activeIds adicionado às etapas existentes');
 } else {
   console.log('· etapas já existem (mantidas)');
 }

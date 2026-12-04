@@ -50,7 +50,37 @@ service cloud.firestore {
     // O participante escuta as próprias (query where pid == meu pid).
     match /marks/{markId} {
       allow read: if resource.data.pid == myPid() || isFounder();
-      allow write: if false; // escrita do founder entra na fatia do painel
+
+      function myEmail() {
+        return request.auth.token.email;
+      }
+
+      // Campos e vínculos que valem para qualquer escrita do founder.
+      function validMark(d) {
+        return d.keys().hasOnly(['pid', 'code', 'stageId', 'by', 'byName', 'at', 'clientAt', 'undone', 'undoneBy', 'undoneAt'])
+          && markId == d.code + '_' + d.stageId
+          && d.stageId in get(/databases/$(database)/documents/config/stages).data.activeIds
+          && get(/databases/$(database)/documents/codes/$(d.code)).data.pid == d.pid
+          && d.clientAt is timestamp
+          && d.undone is bool;
+      }
+
+      // Marcar (ou remarcar depois de desfazer): autor = eu, hora = servidor.
+      function marking(d) {
+        return d.undone == false && d.by == myEmail() && d.at == request.time && d.byName is string;
+      }
+
+      // Desfazer: só troca o estado e registra quem/quando.
+      function undoing(d) {
+        return d.undone == true && d.undoneBy == myEmail() && d.undoneAt == request.time
+          && d.by == resource.data.by && d.at == resource.data.at;
+      }
+
+      allow create: if isFounder() && validMark(request.resource.data) && marking(request.resource.data);
+      allow update: if isFounder() && validMark(request.resource.data)
+        && request.resource.data.pid == resource.data.pid
+        && (marking(request.resource.data) || undoing(request.resource.data));
+      allow delete: if false;
     }
 
     // ---------- Internos (só servidor) ----------
@@ -62,7 +92,13 @@ service cloud.firestore {
     }
     match /audit/{id} {
       allow read: if isFounder();
-      allow write: if false;
+      // Founder registra quando consulta um cadastro por e-mail (resgate).
+      allow create: if isFounder()
+        && request.resource.data.keys().hasOnly(['type', 'actor', 'pid', 'at'])
+        && request.resource.data.type == 'rescue'
+        && request.resource.data.actor == request.auth.token.email
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
     }
   }
 }
