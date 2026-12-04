@@ -907,3 +907,153 @@ body.theme-dark {
 .recent__code {
   font-weight: 700;
 }
+
+/* ======================================================================
+   Admin (notebook ou celular) · modo Evergreen
+   ====================================================================== */
+.screen.admin {
+  max-width: 880px;
+}
+
+.admin h2 {
+  font-size: 24px;
+}
+
+.tabs {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+.tab {
+  min-height: var(--tap);
+  padding: 8px 18px;
+  border: var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.tab.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s3);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s4) var(--s5);
+  border: var(--stroke);
+  border-radius: var(--radius-bubble);
+  background: var(--surface);
+}
+
+.kpi--accent {
+  background: var(--green-pastel);
+}
+
+.kpi__value {
+  font-size: 48px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.kpi__label {
+  font-size: 13px;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 2fr auto;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.bars__track {
+  height: 20px;
+  border: var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.bars__fill {
+  display: block;
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.bars__fill--blue {
+  background: var(--blue);
+}
+.bars__fill--red {
+  background: var(--red);
+}
+.bars__fill--yellow {
+  background: var(--yellow);
+}
+.bars__fill--green {
+  background: var(--green);
+}
+
+.bars__n {
+  min-width: 3ch;
+  font-weight: 700;
+  text-align: right;
+}
+
+.stage-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage-edit li {
+  display: grid;
+  grid-template-columns: auto 1fr 150px auto auto;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.stage-edit li.is-off input.field__input {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.stage-edit .check {
+  align-items: center;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .stage-edit li {
+    grid-template-columns: auto 1fr;
+  }
+  .bars li {
+    grid-template-columns: 1fr auto;
+  }
+  .bars__track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
