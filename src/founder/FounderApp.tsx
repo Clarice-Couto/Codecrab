@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CODE_LENGTH, isValidCode, normalizeCode } from '@shared/code';
 import { computeProgress, type Stage } from '@shared/progress';
 import { useActiveStages } from '../lib/stages';
-import { PixelCrab } from '../ui/PixelCrab';
 import { findByEmail, markStage, undoMark, useCodes, useMyMarks, useOnline, type CodeEntry } from './data';
-import { useFounder, type Founder } from './useFounder';
+import { Gate } from './Gate';
+import type { Founder } from './useFounder';
 
 const STAGE_KEY = 'crabquest:founder:stage';
 const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' });
@@ -14,53 +14,12 @@ function buzz(pattern: number[]) {
 }
 
 export default function FounderApp() {
-  const { state, login, logout } = useFounder();
-
   useEffect(() => {
     document.body.classList.add('theme-dark');
     return () => document.body.classList.remove('theme-dark');
   }, []);
 
-  if (state.status === 'loading') {
-    return (
-      <main class="screen center" aria-busy="true">
-        <p class="mono">carregando painel…</p>
-      </main>
-    );
-  }
-
-  if (state.status === 'signed-out' || state.status === 'denied') {
-    return (
-      <main class="screen center">
-        <PixelCrab size={72} />
-        <span class="pill">{'// painel dos founders'}</span>
-        <h1>
-          Crab Quest <b>Founders</b>
-        </h1>
-        {state.status === 'denied' && (
-          <div class="notice notice--error" role="alert">
-            {state.email} não está na lista de founders.
-          </div>
-        )}
-        {state.status === 'signed-out' && state.error && (
-          <div class="notice notice--error" role="alert">
-            {state.error}
-          </div>
-        )}
-        {state.status === 'denied' ? (
-          <button class="btn btn--light btn--block" onClick={logout}>
-            Sair e trocar de conta
-          </button>
-        ) : (
-          <button class="btn btn--light btn--block" onClick={login}>
-            Entrar com Google
-          </button>
-        )}
-      </main>
-    );
-  }
-
-  return <Panel founder={state.founder} onLogout={logout} />;
+  return <Gate title="Founders">{(founder, logout) => <Panel founder={founder} onLogout={logout} />}</Gate>;
 }
 
 function Panel({ founder, onLogout }: { founder: Founder; onLogout: () => void }) {
