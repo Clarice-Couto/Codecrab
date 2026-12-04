@@ -5,17 +5,25 @@
   "type": "module",
   "description": "Crab Quest: trilha gamificada da CodeCrab na DevFest Recife 2026",
   "scripts": {
-    "dev": "vite --host",
+    "dev": "concurrently -k -n fn,emu,web -c yellow,blue,green \"npm:dev:functions\" \"npm:dev:emulators\" \"npm:dev:web\"",
+    "predev": "npm --prefix functions run build",
+    "dev:web": "vite --host",
+    "dev:functions": "npm --prefix functions run build:watch",
+    "dev:emulators": "firebase emulators:start --only auth,firestore,functions --project demo-crab-quest --import=./emulator-data --export-on-exit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && npm --prefix functions run build",
+    "postinstall": "npm --prefix functions install"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
     "preact": "^11.2.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "concurrently": "^10.1.0",
+    "firebase-tools": "^15.38.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
