@@ -45,6 +45,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---------- Marcações de etapa ----------
+    // id = {código}_{etapa}: marcar duas vezes cai no mesmo documento.
+    // O participante escuta as próprias (query where pid == meu pid).
+    match /marks/{markId} {
+      allow read: if resource.data.pid == myPid() || isFounder();
+      allow write: if false; // escrita do founder entra na fatia do painel
+    }
+
     // ---------- Internos (só servidor) ----------
     match /emails/{key} {
       allow read, write: if false;
