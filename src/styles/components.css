@@ -398,3 +398,213 @@
   font-size: 16px;
   font-weight: 700;
 }
+
+/* ---------- Barra de progresso segmentada ---------- */
+.progress {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.progress__seg {
+  flex: 1;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: #dcdcdc;
+  transition: background 0.4s ease;
+}
+
+/* ---------- Trilha (peças de quebra-cabeça) ---------- */
+.trail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.trail__item {
+  position: relative;
+}
+
+/* Peças sobrepostas: o dente de uma entra no encaixe da próxima. */
+.trail__item + .trail__item {
+  margin-top: -28px;
+}
+
+.piece {
+  position: relative;
+  height: 108px;
+}
+
+.piece__shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.piece__content {
+  position: absolute;
+  inset: 14px 0;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s3);
+  padding: 0 var(--s4);
+}
+
+.piece__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 28px;
+  padding: 0 6px;
+  border: var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.piece__name {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.piece__status {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.piece__status--todo {
+  border: 2px dashed var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Texto branco só em azul/vermelho, sempre grande e bold (contraste AA). */
+.piece--blue .piece__name,
+.piece--red .piece__name {
+  color: #fff;
+}
+
+.piece--done {
+  animation: snap 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes snap {
+  from {
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+
+.trail__item.is-next .piece__shape path {
+  stroke-width: 3px;
+}
+
+.trail__crab {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ---------- Comemoração ---------- */
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--s4);
+  background: rgb(30 30 30 / 0.55);
+  animation: fade 0.2s ease;
+}
+
+.celebrate__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  max-width: 360px;
+  padding: var(--s6) var(--s5) var(--s5);
+  border: var(--stroke);
+  border-radius: var(--radius-bubble);
+  background: var(--surface);
+  text-align: center;
+  animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.celebrate__card--blue {
+  background: var(--blue-pastel);
+}
+.celebrate__card--red {
+  background: var(--red-pastel);
+}
+.celebrate__card--yellow {
+  background: var(--yellow-pastel);
+}
+.celebrate__card--green {
+  background: var(--green-pastel);
+}
+
+.celebrate__card h2 {
+  font-size: 32px;
+}
+
+.celebrate__level,
+.victory__level {
+  color: var(--crab-navy);
+  font-size: 18px;
+}
+
+.celebrate__left {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* ---------- Vitória ---------- */
+.victory {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s5);
+  border: var(--stroke);
+  border-radius: var(--radius-bubble);
+  background: var(--crab-yellow);
+  text-align: center;
+}
+
+.victory h1 {
+  font-size: 34px;
+}
+
+.victory__text {
+  font-size: 17px;
+}
