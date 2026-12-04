@@ -17,6 +17,9 @@
     "postinstall": "npm --prefix functions install"
   },
   "dependencies": {
+    "@fontsource-variable/google-sans-flex": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/press-start-2p": "^5.3.0",
     "firebase": "^13.4.0",
     "preact": "^11.2.0"
   },

@@ -1,0 +1,298 @@
+/* ---------- Layout ---------- */
+.screen {
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: var(--s5) var(--s4) calc(var(--s7) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+/* ---------- Pílula (tags, rótulos, @handles) ---------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 6px 14px;
+  border: var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pill--dark {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.pill--yellow {
+  background: var(--yellow-pastel);
+}
+
+.pill--green {
+  background: var(--green);
+  color: var(--ink);
+}
+
+/* ---------- Bolha (cards, mensagens) ---------- */
+.bubble {
+  position: relative;
+  padding: var(--s4) var(--s5);
+  border: var(--stroke);
+  border-radius: var(--radius-bubble);
+  background: var(--surface);
+}
+
+.bubble--blue {
+  background: var(--blue-pastel);
+}
+.bubble--yellow {
+  background: var(--yellow-pastel);
+}
+.bubble--green {
+  background: var(--green-pastel);
+}
+.bubble--red {
+  background: var(--red-pastel);
+}
+
+/* Degrau recortado no canto, como balão de fala */
+.bubble--notch {
+  border-top-left-radius: var(--radius-sm);
+}
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  padding: 12px 24px;
+  border: var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: 18px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.08s ease,
+    background 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active {
+  transform: translateY(2px);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn--primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.btn--go {
+  background: var(--green);
+  color: var(--ink);
+}
+
+.btn--block {
+  width: 100%;
+  min-height: 56px;
+  font-size: 20px;
+}
+
+.btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  font-weight: 500;
+  font-size: 16px;
+}
+
+/* ---------- Campos ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.field__input {
+  min-height: var(--tap);
+  padding: 12px 18px;
+  border: var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: 18px;
+}
+
+.field__input[aria-invalid='true'] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px var(--red);
+}
+
+.field__error {
+  font-size: 14px;
+  font-weight: 600;
+  color: #b3261e;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  min-height: var(--tap);
+  padding: var(--s2) 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+/* ---------- Avisos ---------- */
+.notice {
+  padding: var(--s3) var(--s4);
+  border: var(--stroke);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.notice--error {
+  background: var(--red-pastel);
+}
+
+.notice--ok {
+  background: var(--green-pastel);
+}
+
+.notice--info {
+  background: var(--yellow-pastel);
+}
+
+/* ---------- Grafismos de código ---------- */
+.glyph {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+/* ---------- Rodapé CodeCrab ---------- */
+.byline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.byline img {
+  height: 28px;
+  width: auto;
+}
+
+/* Espaço reservado para o lockup oficial do GDG Recife / DevFest */
+.lockup-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 40px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--ink);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Caranguejo pixel ---------- */
+.crab {
+  display: block;
+  overflow: visible;
+}
+
+.crab__legs--b {
+  visibility: hidden;
+}
+
+.crab--walk .crab__legs--a {
+  animation: crab-step-a 0.36s steps(1) infinite;
+}
+
+.crab--walk .crab__legs--b {
+  animation: crab-step-b 0.36s steps(1) infinite;
+}
+
+.crab--party {
+  animation: crab-hop 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes crab-step-a {
+  50% {
+    visibility: hidden;
+  }
+}
+
+@keyframes crab-step-b {
+  50% {
+    visibility: visible;
+  }
+}
+
+@keyframes crab-hop {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-14%);
+  }
+}

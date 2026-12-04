@@ -1,0 +1,56 @@
+/* Tokens do Crab Quest.
+   Base: identidade do GDG (modo Evergreen). CodeCrab entra só em detalhes. */
+:root {
+  /* GDG · neutros */
+  --bg: #f0f0f0;
+  --ink: #1e1e1e;
+  --ink-soft: #4a4a4a;
+  --surface: #fafafa;
+
+  /* GDG · core */
+  --blue: #4285f4;
+  --red: #ea4335;
+  --yellow: #f9ab00;
+  --green: #34a853;
+
+  /* GDG · halftone */
+  --blue-ht: #57caff;
+  --pink-ht: #ff7daf;
+  --yellow-ht: #ffd427;
+  --green-ht: #5cdb6d;
+
+  /* GDG · pastel */
+  --blue-pastel: #c3ecf6;
+  --red-pastel: #f8d8d8;
+  --yellow-pastel: #ffe7a5;
+  --green-pastel: #ccf6c5;
+
+  /* CodeCrab · apoio (~15%) */
+  --crab-navy: #150d5f;
+  --crab-yellow: #ffcf00;
+  --crab-red: #f3302c;
+
+  /* Tipografia */
+  --font-sans: 'Google Sans Flex Variable', 'Google Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-pixel: 'Press Start 2P', var(--font-mono);
+
+  /* Formas: raios internos menores que os externos */
+  --stroke: 2px solid var(--ink);
+  --radius-pill: 999px;
+  --radius-bubble: 24px;
+  --radius-inner: 16px;
+  --radius-sm: 12px;
+
+  /* Espaços */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  --tap: 48px; /* alvo de toque mínimo (>= 44px) */
+  --maxw: 480px;
+}
