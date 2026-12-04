@@ -608,3 +608,302 @@
 .victory__text {
   font-size: 17px;
 }
+
+/* ======================================================================
+   Painel dos founders · modo Dark do GDG (fundo off-black + azuis)
+   ====================================================================== */
+body.theme-dark {
+  --bg: #1e1e1e;
+  --ink: #f0f0f0;
+  --ink-soft: #c9c9c9;
+  --surface: #2a2a2a;
+  background: #1e1e1e;
+  color: #f0f0f0;
+}
+
+.theme-dark .field__input {
+  background: #f0f0f0;
+  color: #1e1e1e;
+  border-color: #f0f0f0;
+}
+
+.theme-dark .notice {
+  color: #1e1e1e;
+  border-color: #1e1e1e;
+}
+
+.btn--light {
+  background: #f0f0f0;
+  color: #1e1e1e;
+  border-color: #f0f0f0;
+}
+
+.btn--danger {
+  background: var(--red);
+  color: #fff;
+  border-color: var(--red);
+}
+
+.btn--small {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+
+.btn--huge {
+  min-height: 72px;
+  font-size: 22px;
+}
+
+.theme-dark .btn--go {
+  border-color: var(--green-ht);
+  background: var(--green-ht);
+  color: #1e1e1e;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.topbar__who {
+  flex: 1;
+  font-size: 14px;
+}
+
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-dot::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-dot.is-on {
+  color: var(--green-ht);
+}
+
+.status-dot.is-off {
+  color: var(--pink-ht);
+}
+
+/* Ambiente atual: botão grande na cor da etapa */
+.here {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'label swap' 'name swap';
+  align-items: center;
+  gap: 2px var(--s3);
+  width: 100%;
+  padding: var(--s3) var(--s5);
+  border: 2px solid #f0f0f0;
+  border-radius: var(--radius-bubble);
+  color: #1e1e1e;
+  text-align: left;
+  cursor: pointer;
+}
+
+.here--blue {
+  background: var(--blue-ht);
+}
+.here--red {
+  background: var(--pink-ht);
+}
+.here--yellow {
+  background: var(--yellow-ht);
+}
+.here--green {
+  background: var(--green-ht);
+}
+
+.here__label {
+  grid-area: label;
+  font-size: 12px;
+}
+
+.here__name {
+  grid-area: name;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.here__swap {
+  grid-area: swap;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stage-grid {
+  display: grid;
+  gap: var(--s3);
+}
+
+.stage-btn {
+  justify-content: flex-start;
+  min-height: 64px;
+  border-color: #f0f0f0;
+  color: #1e1e1e;
+  font-size: 20px;
+}
+
+.stage-btn--blue {
+  background: var(--blue-ht);
+}
+.stage-btn--red {
+  background: var(--pink-ht);
+}
+.stage-btn--yellow {
+  background: var(--yellow-ht);
+}
+.stage-btn--green {
+  background: var(--green-ht);
+}
+
+.stage-btn.is-current {
+  outline: 4px solid #f0f0f0;
+  outline-offset: 3px;
+}
+
+.code-input {
+  min-height: 80px;
+  font-family: var(--font-mono);
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: 0.5em;
+  text-align: center;
+  text-indent: 0.5em;
+  text-transform: uppercase;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4) var(--s5);
+  border: 2px solid #f0f0f0;
+  border-radius: var(--radius-bubble);
+  background: #2a2a2a;
+}
+
+.preview__name {
+  font-size: 36px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.preview__count {
+  font-size: 15px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 4px 10px;
+  border: 2px dashed #9a9a9a;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.chip.is-done {
+  border: 2px solid var(--green-ht);
+  background: var(--green-ht);
+  color: #1e1e1e;
+}
+
+.chip.is-here {
+  outline: 3px solid var(--blue-ht);
+  outline-offset: 2px;
+}
+
+.rescue__code {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+}
+
+/* Feedback grande e inequívoco depois de confirmar */
+.flash {
+  position: fixed;
+  left: var(--s3);
+  right: var(--s3);
+  bottom: calc(var(--s3) + env(safe-area-inset-bottom));
+  z-index: 40;
+  padding: var(--s4) var(--s5);
+  border: 2px solid #1e1e1e;
+  border-radius: var(--radius-bubble);
+  color: #1e1e1e;
+  font-size: 17px;
+  animation: pop 0.25s ease;
+}
+
+.flash__title {
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.flash--ok {
+  background: var(--green-ht);
+}
+.flash--queued {
+  background: var(--yellow-ht);
+}
+.flash--already {
+  background: var(--blue-ht);
+}
+.flash--error {
+  background: var(--pink-ht);
+}
+
+.recent h2 {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: var(--s2);
+}
+
+.recent ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: 1px solid #555;
+  border-radius: var(--radius-sm);
+}
+
+.recent li.is-undone .recent__what {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.recent__code {
+  font-weight: 700;
+}
