@@ -1,12 +1,9 @@
-import { PixelCrab } from './ui/PixelCrab';
+import { Privacy } from './pages/Privacy';
+import { ParticipantApp } from './participant/ParticipantApp';
+import { usePath } from './router';
 
 export function App() {
-  return (
-    <main class="screen">
-      <PixelCrab size={96} mood="walk" label="Caranguejo da CodeCrab" />
-      <h1>
-        Crab <b>Quest</b>
-      </h1>
-    </main>
-  );
+  const path = usePath();
+  if (path === '/privacidade') return <Privacy />;
+  return <ParticipantApp path={path} />;
 }
