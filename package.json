@@ -19,7 +19,9 @@
     "test:smoke": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-crab-quest \"node functions/scripts/seed.mjs && node scripts/smoke-cadastro.mjs && node scripts/smoke-founder.mjs\"",
     "dev:mark": "node functions/scripts/dev-mark.mjs",
     "test:load": "node scripts/load-test.mjs",
-    "qr": "node scripts/qr.mjs"
+    "qr": "node scripts/qr.mjs",
+    "deploy": "firebase deploy -P prod",
+    "deploy:preview": "firebase hosting:channel:deploy dev -P prod --expires 7d"
   },
   "dependencies": {
     "@fontsource-variable/google-sans-flex": "^5.3.2",
