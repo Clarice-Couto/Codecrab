@@ -98,18 +98,31 @@ export default async function handler(req: ApiReq, res: ApiRes) {
       const action = q.get('action') ?? 'sync';
 
       if (action === 'find') {
-        const email = normalizeEmail(q.get('email') ?? '');
-        if (!isValidEmail(email)) return sendJson(res, 200, { found: null });
-        const r = await dbQuery<{ pid: string; code: string; first_name: string; name: string }>(
-          `SELECT pid, code, first_name, name FROM participants WHERE email = $1 LIMIT 1`,
-          [email],
-        );
-        const row = r.rows[0];
-        if (!row) return sendJson(res, 200, { found: null });
-        await dbQuery(`INSERT INTO audit_logs (type, actor, pid) VALUES ('rescue', $1, $2)`, [founder.email, row.pid]);
-        return sendJson(res, 200, {
-          found: { pid: row.pid, code: row.code, firstName: row.first_name, name: row.name },
-        });
+        const raw = (q.get('email') ?? q.get('q') ?? '').trim();
+        if (raw.length < 2) return sendJson(res, 200, { found: null, matches: [] });
+        const exact = normalizeEmail(raw);
+        const r = isValidEmail(exact)
+          ? await dbQuery<{ pid: string; code: string; first_name: string; name: string; email: string }>(
+              `SELECT pid, code, first_name, name, email FROM participants WHERE email = $1 LIMIT 1`,
+              [exact],
+            )
+          : await dbQuery<{ pid: string; code: string; first_name: string; name: string; email: string }>(
+              `SELECT pid, code, first_name, name, email FROM participants
+               WHERE email ILIKE $1 OR name ILIKE $1
+               ORDER BY created_at DESC LIMIT 5`,
+              [`%${raw}%`],
+            );
+        const matches = r.rows.map((row) => ({
+          pid: row.pid,
+          code: row.code,
+          firstName: row.first_name,
+          name: row.name,
+          email: row.email,
+        }));
+        if (matches[0]) {
+          await dbQuery(`INSERT INTO audit_logs (type, actor, pid) VALUES ('rescue', $1, $2)`, [founder.email, matches[0].pid]);
+        }
+        return sendJson(res, 200, { found: matches[0] ?? null, matches });
       }
 
       // action === 'sync': lista códigos + etapas feitas + últimas marcações deste founder

@@ -3,7 +3,7 @@ import { CODE_LENGTH, isValidCode, normalizeCode } from '@shared/code';
 import { computeProgress, type Stage } from '@shared/progress';
 import { useActiveStages } from '../lib/stages';
 import { onLinkClick } from '../router';
-import { findByEmail, markStage, undoMark, useFounderData, useOnline, type CodeEntry } from './data';
+import { findByEmail, markStage, undoMark, useFounderData, useOnline, type CodeEntry, type FoundParticipant } from './data';
 import { Gate } from './Gate';
 import type { Founder } from './useFounder';
 
@@ -27,6 +27,7 @@ function Panel({ founder, onLogout }: { founder: Founder; onLogout: () => void }
   const stages = useActiveStages();
   const [stageId, setStageId] = useState<string | null>(() => localStorage.getItem(STAGE_KEY));
   const [view, setView] = useState<'mark' | 'pick' | 'rescue'>('mark');
+  const [prefillCode, setPrefillCode] = useState('');
   const stage = stages?.find((s) => s.id === stageId) ?? null;
 
   function pick(id: string) {
@@ -69,9 +70,31 @@ function Panel({ founder, onLogout }: { founder: Founder; onLogout: () => void }
     );
   }
 
-  if (view === 'rescue') return <Rescue founder={founder} onBack={() => setView('mark')} />;
+  if (view === 'rescue') {
+    return (
+      <Rescue
+        founder={founder}
+        onBack={() => setView('mark')}
+        onSelectCode={(pickedCode) => {
+          setPrefillCode(pickedCode);
+          setView('mark');
+        }}
+      />
+    );
+  }
 
-  return <MarkScreen founder={founder} stage={stage} stages={stages} onPick={() => setView('pick')} onRescue={() => setView('rescue')} onLogout={onLogout} />;
+  return (
+    <MarkScreen
+      founder={founder}
+      stage={stage}
+      stages={stages}
+      prefillCode={prefillCode}
+      onClearPrefill={() => setPrefillCode('')}
+      onPick={() => setView('pick')}
+      onRescue={() => setView('rescue')}
+      onLogout={onLogout}
+    />
+  );
 }
 
 function TopBar({ founder, onLogout }: { founder: Founder; onLogout: () => void }) {
@@ -99,6 +122,8 @@ function MarkScreen({
   founder,
   stage,
   stages,
+  prefillCode,
+  onClearPrefill,
   onPick,
   onRescue,
   onLogout,
@@ -106,16 +131,25 @@ function MarkScreen({
   founder: Founder;
   stage: Stage;
   stages: Stage[];
+  prefillCode: string;
+  onClearPrefill: () => void;
   onPick: () => void;
   onRescue: () => void;
   onLogout: () => void;
 }) {
   const { codes, fromCache, myMarks } = useFounderData(founder);
   const online = useOnline();
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(prefillCode);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [confirmUndo, setConfirmUndo] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (prefillCode) {
+      setCode(prefillCode);
+      onClearPrefill();
+    }
+  }, [prefillCode]);
 
   const entry: CodeEntry | null | undefined = isValidCode(code) ? (codes?.get(code) ?? null) : undefined;
   const pending = myMarks.filter((m) => m.pending).length;
@@ -255,6 +289,10 @@ function MarkScreen({
         )}
       </div>
 
+      <button class="btn btn--light btn--block" type="button" onClick={onRescue}>
+        Consultar código por e-mail / nome
+      </button>
+
       {feedback && (
         <div class={`flash flash--${feedback.kind}`} role={feedback.kind === 'error' ? 'alert' : 'status'} onClick={() => setFeedback(null)}>
           <p class="flash__title">
@@ -304,17 +342,13 @@ function MarkScreen({
           </ul>
         </section>
       )}
-
-      <button class="btn btn--ghost" onClick={onRescue}>
-        Participante esqueceu o código? Buscar por e-mail
-      </button>
     </main>
   );
 }
 
-function Rescue({ founder, onBack }: { founder: Founder; onBack: () => void }) {
-  const [email, setEmail] = useState('');
-  const [result, setResult] = useState<Awaited<ReturnType<typeof findByEmail>> | 'none' | null>(null);
+function Rescue({ founder, onBack, onSelectCode }: { founder: Founder; onBack: () => void; onSelectCode: (code: string) => void }) {
+  const [queryText, setQueryText] = useState('');
+  const [results, setResults] = useState<FoundParticipant[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -323,7 +357,7 @@ function Rescue({ founder, onBack }: { founder: Founder; onBack: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      setResult((await findByEmail(founder, email)) ?? 'none');
+      setResults(await findByEmail(founder, queryText));
     } catch {
       setError('Precisa de internet para buscar por e-mail.');
     } finally {
@@ -333,38 +367,45 @@ function Rescue({ founder, onBack }: { founder: Founder; onBack: () => void }) {
 
   return (
     <main class="screen founder">
-      <button class="pill" onClick={onBack}>
-        ← voltar
-      </button>
+      <div>
+        <button class="pill" onClick={onBack}>
+          ← voltar
+        </button>
+      </div>
       <h1>
-        Buscar <b>por e-mail</b>
+        Consultar <b>código</b>
       </h1>
-      <p>Confere o nome com a pessoa antes de dizer o código.</p>
+      <p>Digite o e-mail (ou parte do nome) do participante. Confere os dados antes de marcar.</p>
       <form class="stack" onSubmit={search}>
         <input
           class="field__input"
-          type="email"
+          type="text"
           inputMode="email"
           autocapitalize="off"
           spellcheck={false}
-          aria-label="E-mail do participante"
-          value={email}
-          onInput={(e) => setEmail(e.currentTarget.value)}
+          placeholder="e-mail ou nome do participante"
+          aria-label="E-mail ou nome do participante"
+          value={queryText}
+          onInput={(e) => setQueryText(e.currentTarget.value)}
+          autofocus
         />
-        <button class="btn btn--light btn--block" disabled={busy || !email}>
-          {busy ? 'Buscando…' : 'Buscar'}
+        <button class="btn btn--light btn--block" disabled={busy || queryText.trim().length < 2}>
+          {busy ? 'Buscando…' : 'Buscar no banco'}
         </button>
       </form>
       {error && <div class="notice notice--error">{error}</div>}
-      {result === 'none' && <div class="notice notice--error">Nenhum cadastro com esse e-mail.</div>}
-      {result && result !== 'none' && (
-        <div class="preview">
-          <p class="preview__name">{result.name}</p>
-          <p class="mono">código</p>
-          <p class="mono rescue__code">{result.code}</p>
-          <p>A pessoa entra em "Já me cadastrei" com o e-mail + esse código.</p>
-        </div>
-      )}
+      {results && results.length === 0 && <div class="notice notice--error">Nenhum cadastro encontrado.</div>}
+      {results &&
+        results.map((r) => (
+          <div key={r.pid} class="preview">
+            <p class="preview__name">{r.name}</p>
+            <p class="mono muted">{r.email}</p>
+            <p class="mono rescue__code">{r.code}</p>
+            <button class="btn btn--go btn--block" onClick={() => onSelectCode(r.code)}>
+              Usar código {r.code} para marcar →
+            </button>
+          </div>
+        ))}
     </main>
   );
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'preact/hooks';
-import { normalizeEmail } from '@shared/validation';
 import { ApiError, apiJson } from '../lib/api';
 import { markId, type Mark } from '../lib/marks';
 import type { Founder } from './useFounder';
@@ -213,13 +212,22 @@ export async function undoMark(founder: Founder, id: string) {
   notifySync();
 }
 
-/** Resgate presencial: acha o cadastro pelo e-mail (precisa de rede). */
-export async function findByEmail(founder: Founder, email: string) {
-  const res = await apiJson<{ found: { pid: string; code: string; firstName: string; name: string } | null }>(
-    `/api/founder?action=find&email=${encodeURIComponent(normalizeEmail(email))}`,
+export interface FoundParticipant {
+  pid: string;
+  code: string;
+  firstName: string;
+  name: string;
+  email: string;
+}
+
+/** Resgate presencial: acha o cadastro pelo e-mail ou nome (precisa de rede). */
+export async function findByEmail(founder: Founder, queryText: string): Promise<FoundParticipant[]> {
+  const res = await apiJson<{ matches?: FoundParticipant[]; found?: FoundParticipant | null }>(
+    `/api/founder?action=find&email=${encodeURIComponent(queryText.trim())}`,
     { token: founder.token },
   );
-  return res.found;
+  if (res.matches) return res.matches;
+  return res.found ? [res.found] : [];
 }
 
 export function useOnline() {
