@@ -1,31 +1,50 @@
-import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'preact/hooks';
 import { activeStages, type Stage } from '@shared/progress';
-import { db } from './firebase';
+import { apiJson } from './api';
 
-/** Etapas em tempo real (config/stages). null = ainda carregando. */
+const CACHE_KEY = 'crabquest:stages';
+
+function loadCached(): Stage[] | null {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? (JSON.parse(raw) as Stage[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Etapas em tempo real (com cache offline e refresh periódico). */
 export function useStages(enabled = true): Stage[] | null {
-  const [stages, setStages] = useState<Stage[] | null>(null);
+  const [stages, setStages] = useState<Stage[] | null>(() => loadCached());
+
   useEffect(() => {
     if (!enabled) return;
-    let unsub = () => {};
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    const listen = () => {
-      unsub = onSnapshot(
-        doc(db, 'config', 'stages'),
-        (snap) => setStages((snap.get('stages') as Stage[] | undefined) ?? []),
-        // Ex.: sessão ainda sendo criada (permissão) ou rede caiu: tenta de novo.
-        () => {
-          retry = setTimeout(listen, 2000);
-        },
-      );
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const load = async () => {
+      try {
+        const res = await apiJson<{ stages: Stage[] }>('/api/stages');
+        if (!alive) return;
+        setStages(res.stages);
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(res.stages));
+        } catch {
+          /* ignore */
+        }
+        timer = setTimeout(load, 20_000);
+      } catch {
+        if (alive) timer = setTimeout(load, 3000);
+      }
     };
-    listen();
+
+    load();
     return () => {
-      clearTimeout(retry);
-      unsub();
+      alive = false;
+      clearTimeout(timer);
     };
   }, [enabled]);
+
   return stages;
 }
 

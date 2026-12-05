@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CODE_LENGTH, isValidCode, normalizeCode } from '@shared/code';
 import { computeProgress, type Stage } from '@shared/progress';
 import { useActiveStages } from '../lib/stages';
-import { findByEmail, markStage, undoMark, useCodes, useMyMarks, useOnline, type CodeEntry } from './data';
+import { findByEmail, markStage, undoMark, useFounderData, useOnline, type CodeEntry } from './data';
 import { Gate } from './Gate';
 import type { Founder } from './useFounder';
 
@@ -96,8 +96,7 @@ function MarkScreen({
   onRescue: () => void;
   onLogout: () => void;
 }) {
-  const { codes, fromCache } = useCodes();
-  const myMarks = useMyMarks(founder.email);
+  const { codes, fromCache, myMarks } = useFounderData(founder);
   const online = useOnline();
   const [code, setCode] = useState('');
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -135,10 +134,20 @@ function MarkScreen({
         ? `${after}/${prog.total} etapas${after === prog.total ? ' · trilha completa!' : ''}`
         : 'Sem rede: ficou na fila e envia sozinho quando voltar.',
     });
-    write.catch(() => {
-      buzz([200]);
-      setFeedback({ kind: 'error', title: `Não salvou: ${entry.firstName} · ${stage.name}`, detail: 'O servidor recusou. Confere o código e tenta de novo.' });
-    });
+    write
+      .then((r) => {
+        if (r?.queued && navigator.onLine) {
+          setFeedback({
+            kind: 'queued',
+            title: `${entry.firstName} · ${stage.name}`,
+            detail: 'Sem rede: ficou na fila e envia sozinho quando voltar.',
+          });
+        }
+      })
+      .catch(() => {
+        buzz([200]);
+        setFeedback({ kind: 'error', title: `Não salvou: ${entry.firstName} · ${stage.name}`, detail: 'O servidor recusou. Confere o código e tenta de novo.' });
+      });
     reset();
   }
 
@@ -255,7 +264,7 @@ function MarkScreen({
                   {codes?.get(m.code)?.firstName ?? ''} · {stageName(m.stageId)}
                   <small class="mono">
                     {' '}
-                    {m.clientAt ? timeFmt.format(m.clientAt.toDate()) : ''}
+                    {m.clientAt ? timeFmt.format(new Date(m.clientAt)) : ''}
                     {m.pending ? ' · na fila' : ''}
                     {m.undone ? ' · desfeita' : ''}
                   </small>

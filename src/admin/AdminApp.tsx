@@ -1,10 +1,7 @@
-import { collection, doc, getDocs, onSnapshot, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { activeStages, STAGE_COLORS, type Stage, type StageColor } from '@shared/progress';
 import { maskPhoneBR } from '@shared/validation';
-import { db, functions } from '../lib/firebase';
-import type { Mark } from '../lib/marks';
+import { apiJson } from '../lib/api';
 import { useStages } from '../lib/stages';
 import { Gate } from '../founder/Gate';
 import type { Founder } from '../founder/useFounder';
@@ -40,54 +37,52 @@ function Admin({ founder, onLogout }: { founder: Founder; onLogout: () => void }
           </button>
         ))}
       </nav>
-      {tab === 'live' && <Live />}
+      {tab === 'live' && <Live founder={founder} />}
       {tab === 'stages' && <StagesEditor founder={founder} />}
-      {tab === 'export' && <Export />}
-      {tab === 'lgpd' && <Lgpd />}
+      {tab === 'export' && <Export founder={founder} />}
+      {tab === 'lgpd' && <Lgpd founder={founder} />}
     </main>
   );
 }
 
 // ---------------------------------------------------------------- Ao vivo
 
-interface CodeDoc {
-  pid: string;
-  firstName: string;
-  done?: Record<string, Timestamp>;
+interface LiveStats {
+  stages: Stage[];
+  total: number;
+  started: number;
+  aptos: number;
+  perStage: Record<string, number>;
+  perFounder: [string, number][];
+  undone: number;
 }
 
-function useLive() {
-  const [codes, setCodes] = useState<CodeDoc[] | null>(null);
-  const [marks, setMarks] = useState<Mark[] | null>(null);
-  useEffect(() => onSnapshot(collection(db, 'codes'), (s) => setCodes(s.docs.map((d) => d.data() as CodeDoc)), () => {}), []);
-  useEffect(() => onSnapshot(collection(db, 'marks'), (s) => setMarks(s.docs.map((d) => d.data() as Mark)), () => {}), []);
-  return { codes, marks };
-}
+function Live({ founder }: { founder: Founder }) {
+  const [stats, setStats] = useState<LiveStats | null>(null);
 
-function Live() {
-  const stages = useStages();
-  const { codes, marks } = useLive();
-  const active = stages ? activeStages(stages) : [];
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      try {
+        const res = await apiJson<LiveStats>('/api/admin?action=live', { token: founder.token });
+        if (alive) setStats(res);
+      } catch {
+        /* mantém últimos números */
+      } finally {
+        if (alive) timer = setTimeout(load, 8000);
+      }
+    };
+    load();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [founder.token]);
 
-  const stats = useMemo(() => {
-    if (!codes || !marks) return null;
-    const ids = active.map((s) => s.id);
-    const perStage = new Map(ids.map((id) => [id, 0]));
-    let aptos = 0;
-    let started = 0;
-    for (const c of codes) {
-      const done = Object.keys(c.done ?? {});
-      if (done.length) started++;
-      done.forEach((id) => perStage.has(id) && perStage.set(id, perStage.get(id)! + 1));
-      if (ids.length && ids.every((id) => c.done?.[id])) aptos++;
-    }
-    const perFounder = new Map<string, number>();
-    for (const m of marks) if (!m.undone) perFounder.set(m.byName || m.by, (perFounder.get(m.byName || m.by) ?? 0) + 1);
-    return { total: codes.length, aptos, started, perStage, perFounder, undone: marks.filter((m) => m.undone).length };
-  }, [codes, marks, stages]);
-
-  if (!stats || !stages) return <p class="mono">carregando números…</p>;
-  const max = Math.max(1, ...stats.perStage.values());
+  if (!stats) return <p class="mono">carregando números…</p>;
+  const active = activeStages(stats.stages);
+  const max = Math.max(1, ...active.map((s) => stats.perStage[s.id] ?? 0));
 
   return (
     <section class="stack">
@@ -101,32 +96,33 @@ function Live() {
         Conclusões <b>por etapa</b>
       </h2>
       <ul class="bars">
-        {active.map((s, i) => (
-          <li key={s.id}>
-            <span class="bars__label">
-              <span class="mono">{String(i + 1).padStart(2, '0')}</span> {s.name}
-            </span>
-            <span class="bars__track">
-              <span class={`bars__fill bars__fill--${s.color}`} style={{ width: `${(stats.perStage.get(s.id)! / max) * 100}%` }} />
-            </span>
-            <span class="mono bars__n">{stats.perStage.get(s.id)}</span>
-          </li>
-        ))}
+        {active.map((s, i) => {
+          const n = stats.perStage[s.id] ?? 0;
+          return (
+            <li key={s.id}>
+              <span class="bars__label">
+                <span class="mono">{String(i + 1).padStart(2, '0')}</span> {s.name}
+              </span>
+              <span class="bars__track">
+                <span class={`bars__fill bars__fill--${s.color}`} style={{ width: `${(n / max) * 100}%` }} />
+              </span>
+              <span class="mono bars__n">{n}</span>
+            </li>
+          );
+        })}
       </ul>
 
       <h2>
         Marcações <b>por founder</b>
       </h2>
       <ul class="bars">
-        {[...stats.perFounder.entries()]
-          .sort((a, b) => b[1] - a[1])
-          .map(([name, n]) => (
-            <li key={name}>
-              <span class="bars__label">{name}</span>
-              <span class="mono bars__n">{n}</span>
-            </li>
-          ))}
-        {stats.perFounder.size === 0 && <li class="muted">Nenhuma marcação ainda.</li>}
+        {stats.perFounder.map(([name, n]) => (
+          <li key={name}>
+            <span class="bars__label">{name}</span>
+            <span class="mono bars__n">{n}</span>
+          </li>
+        ))}
+        {stats.perFounder.length === 0 && <li class="muted">Nenhuma marcação ainda.</li>}
       </ul>
       <p class="mono muted">{stats.undone} marcação(ões) desfeita(s)</p>
     </section>
@@ -176,11 +172,10 @@ function StagesEditor({ founder }: { founder: Founder }) {
     setBusy(true);
     setMsg(null);
     try {
-      await setDoc(doc(db, 'config', 'stages'), {
-        stages,
-        activeIds: stages.filter((s) => s.active).map((s) => s.id),
-        updatedAt: serverTimestamp(),
-        updatedBy: founder.email,
+      await apiJson('/api/stages', {
+        method: 'PUT',
+        token: founder.token,
+        body: JSON.stringify({ stages }),
       });
       setDraft(stages);
       setMsg({ kind: 'ok', text: 'Etapas salvas. Participantes e painéis já veem a mudança.' });
@@ -242,40 +237,52 @@ function StagesEditor({ founder }: { founder: Founder }) {
 
 // ---------------------------------------------------------------- Exportar
 
-/** "+5581966665555" → "(81) 96666-5555" (o "+" viraria fórmula no Excel). */
 const phoneOut = (p?: string) => (p ? maskPhoneBR(p.replace(/^\+55/, '')) : '');
+const toDate = (v?: string | null) => (v ? new Date(v) : null);
 
 function stamp() {
   return formatRecife(new Date()).replace(/[/: ]/g, '-');
 }
 
-function Export() {
-  const stages = useStages();
+interface ExportRow {
+  name: string;
+  email: string;
+  phone: string;
+  code: string;
+  optIn: boolean;
+  optInAt: string | null;
+  createdAt: string;
+  consentVersion: string;
+  dates: Record<string, string>;
+}
+
+function Export({ founder }: { founder: Founder }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  async function load() {
-    const [ps, cs] = await Promise.all([getDocs(collection(db, 'participants')), getDocs(collection(db, 'codes'))]);
-    const done = new Map(cs.docs.map((d) => [d.id, (d.get('done') ?? {}) as Record<string, Timestamp>]));
-    return ps.docs.map((d) => {
-      const p = d.data();
-      const dates = Object.fromEntries(Object.entries(done.get(p.code) ?? {}).map(([k, v]) => [k, v.toDate()]));
-      return { ...p, dates } as Record<string, any>;
-    });
+  async function fetchExport() {
+    const res = await apiJson<{ stages: Stage[]; rows: ExportRow[] }>('/api/admin?action=export', { token: founder.token });
+    return {
+      ids: activeStages(res.stages).map((s) => s.id),
+      rows: res.rows.map((r) => ({
+        ...r,
+        dateMap: Object.fromEntries(Object.entries(r.dates).map(([k, v]) => [k, new Date(v)])),
+      })),
+    };
   }
 
   async function exportAptos() {
     setBusy('aptos');
     setMsg(null);
     try {
-      const ids = activeStages(stages ?? []).map((s) => s.id);
-      const rows = (await load())
-        .map((p) => ({ p, at: completedAt(p.dates, ids) }))
+      const { ids, rows } = await fetchExport();
+      const out = rows
+        .map((p) => ({ p, at: completedAt(p.dateMap, ids) }))
         .filter((r) => r.at)
         .sort((a, b) => a.at!.getTime() - b.at!.getTime())
-        .map(({ p, at }) => [p.name, p.email, phoneOut(p.phone), p.code, formatRecife(at), formatRecife(p.createdAt?.toDate()), p.optIn ? 'sim' : 'não']);
-      download(`crab-quest-aptos-${stamp()}.csv`, toCsv(['nome', 'email', 'telefone', 'codigo', 'concluiu_em', 'cadastrou_em', 'opt_in'], rows));
-      setMsg(`${rows.length} apto(s) exportado(s).`);
+        .map(({ p, at }) => [p.name, p.email, phoneOut(p.phone), p.code, formatRecife(at), formatRecife(toDate(p.createdAt)), p.optIn ? 'sim' : 'não']);
+      download(`crab-quest-aptos-${stamp()}.csv`, toCsv(['nome', 'email', 'telefone', 'codigo', 'concluiu_em', 'cadastrou_em', 'opt_in'], out));
+      setMsg(`${out.length} apto(s) exportado(s).`);
     } catch {
       setMsg('Falhou. Precisa de internet para exportar.');
     } finally {
@@ -287,12 +294,46 @@ function Export() {
     setBusy('optin');
     setMsg(null);
     try {
-      const rows = (await load())
+      const { rows } = await fetchExport();
+      const out = rows
         .filter((p) => p.optIn)
-        
-        .map((p) => [p.name, p.email, phoneOut(p.phone), formatRecife(p.optInAt?.toDate()), p.consentVersion]);
-      download(`crab-quest-optin-${stamp()}.csv`, toCsv(['nome', 'email', 'telefone', 'opt_in_em', 'versao_politica'], rows));
-      setMsg(`${rows.length} contato(s) com opt-in exportado(s).`);
+        .map((p) => [p.name, p.email, phoneOut(p.phone), formatRecife(toDate(p.optInAt)), p.consentVersion]);
+      download(`crab-quest-optin-${stamp()}.csv`, toCsv(['nome', 'email', 'telefone', 'opt_in_em', 'versao_politica'], out));
+      setMsg(`${out.length} contato(s) com opt-in exportado(s).`);
+    } catch {
+      setMsg('Falhou. Precisa de internet para exportar.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function exportAll() {
+    setBusy('all');
+    setMsg(null);
+    try {
+      const { ids, rows } = await fetchExport();
+      const out = rows.map((p) => {
+        const doneCount = ids.filter((id) => p.dateMap[id]).length;
+        const at = completedAt(p.dateMap, ids);
+        return [
+          p.name,
+          p.email,
+          phoneOut(p.phone),
+          p.code,
+          doneCount,
+          ids.length,
+          at ? 'sim' : 'não',
+          formatRecife(at),
+          formatRecife(toDate(p.createdAt)),
+          p.optIn ? 'sim' : 'não',
+          p.consentVersion,
+        ];
+      });
+      download(
+        `crab-quest-todos-${stamp()}.csv`,
+        toCsv(['nome', 'email', 'telefone', 'codigo', 'etapas_concluidas', 'total_etapas', 'apto', 'concluiu_em', 'cadastrou_em', 'opt_in', 'versao_politica'], out),
+      );
+      setMsg(`${out.length} inscrito(s) exportado(s).`);
     } catch {
       setMsg('Falhou. Precisa de internet para exportar.');
     } finally {
@@ -307,7 +348,7 @@ function Export() {
           Lista de <b>aptos</b>
         </h2>
         <p>Quem concluiu todas as etapas ativas, com data e hora da conclusão (horário de Recife). Para o sorteio.</p>
-        <button class="btn btn--primary" onClick={exportAptos} disabled={!!busy || !stages}>
+        <button class="btn btn--primary" onClick={exportAptos} disabled={!!busy}>
           {busy === 'aptos' ? 'Gerando…' : 'Baixar CSV de aptos'}
         </button>
       </div>
@@ -320,6 +361,15 @@ function Export() {
           {busy === 'optin' ? 'Gerando…' : 'Baixar CSV de opt-in'}
         </button>
       </div>
+      <div class="bubble stack">
+        <h2>
+          Backup <b>completo</b>
+        </h2>
+        <p>Todos os inscritos, com progresso na trilha, contato e opt-in. Para guardar o histórico do evento.</p>
+        <button class="btn" onClick={exportAll} disabled={!!busy}>
+          {busy === 'all' ? 'Gerando…' : 'Baixar CSV completo'}
+        </button>
+      </div>
       {msg && <div class="notice notice--info">{msg}</div>}
       <p class="mono muted">{'// o arquivo tem dados pessoais: não compartilhe fora da CodeCrab'}</p>
     </section>
@@ -328,7 +378,7 @@ function Export() {
 
 // ---------------------------------------------------------------- LGPD
 
-function Lgpd() {
+function Lgpd({ founder }: { founder: Founder }) {
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'idle' | 'confirm' | 'busy'>('idle');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -336,7 +386,11 @@ function Lgpd() {
   async function run() {
     setStep('busy');
     try {
-      await httpsCallable(functions, 'deleteParticipant')({ email });
+      await apiJson('/api/admin', {
+        method: 'POST',
+        token: founder.token,
+        body: JSON.stringify({ action: 'delete', email }),
+      });
       setMsg({ kind: 'ok', text: `Dados de ${email} apagados.` });
       setEmail('');
     } catch (e) {
@@ -351,7 +405,7 @@ function Lgpd() {
       <h2>
         Pedido de <b>exclusão</b>
       </h2>
-      <p>Apaga cadastro, código, etapas e sessões da pessoa. Não tem volta, e ela sai do sorteio.</p>
+      <p>Apaga cadastro, código e etapas da pessoa. Não tem volta, e ela sai do sorteio.</p>
       <input
         class="field__input"
         type="email"

@@ -1,14 +1,10 @@
-import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { computeProgress, type Stage } from '@shared/progress';
-import { db } from '../lib/firebase';
-import { doneMap, type Mark } from '../lib/marks';
-import { useStages } from '../lib/stages';
-import { updateSession, type Session } from './session';
+import { apiJson } from '../lib/api';
+import type { Session } from './session';
 
-// Etapas já comemoradas neste aparelho: celebra o que mudou mesmo se a
-// marcação chegou com o app fechado, e nunca celebra a mesma etapa duas vezes.
 const SEEN_KEY = 'crabquest:seen';
+const PROGRESS_CACHE_KEY = 'crabquest:progress';
 
 function loadSeen(pid: string): Set<string> | null {
   try {
@@ -23,8 +19,29 @@ function saveSeen(pid: string, ids: Iterable<string>) {
   try {
     localStorage.setItem(SEEN_KEY, JSON.stringify({ pid, ids: [...ids] }));
   } catch {
-    /* sem storage: só perde a comemoração */
+    /* ignore */
   }
+}
+
+function loadCachedProgress(pid: string): { stages: Stage[]; done: Record<string, string> } | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PROGRESS_CACHE_KEY) ?? 'null') as {
+      pid: string;
+      stages: Stage[];
+      done: Record<string, string>;
+    } | null;
+    return raw?.pid === pid ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function toDoneMap(raw: Record<string, string>): Map<string, Date> {
+  const m = new Map<string, Date>();
+  for (const [id, iso] of Object.entries(raw)) {
+    m.set(id, new Date(iso));
+  }
+  return m;
 }
 
 export interface Progress {
@@ -37,67 +54,73 @@ export interface Progress {
 }
 
 export function useProgress(session: Session): Progress {
-  const stages = useStages();
-  const [done, setDone] = useState<Map<string, Date>>(new Map());
-  const [loaded, setLoaded] = useState(false);
+  const cached = loadCachedProgress(session.pid);
+  const [stages, setStages] = useState<Stage[] | null>(cached?.stages ?? null);
+  const [done, setDone] = useState<Map<string, Date>>(() => (cached ? toDoneMap(cached.done) : new Map()));
+  const [loaded, setLoaded] = useState(!!cached);
   const [queue, setQueue] = useState<string[]>([]);
   const seen = useRef<Set<string> | null>(loadSeen(session.pid));
 
-  // Marcações deste participante, em tempo real.
   useEffect(() => {
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    let unsub = () => {};
-    const listen = () => {
-      unsub = onSnapshot(
-        query(collection(db, 'marks'), where('pid', '==', session.pid)),
-        (snap) => {
-          const map = doneMap(snap.docs.map((d) => d.data() as Mark));
-          setDone(map);
-          setLoaded(true);
-          if (snap.metadata.fromCache && !navigator.onLine) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-          // Primeira vez neste aparelho: o que já estava feito não é novidade.
-          if (!seen.current) {
-            seen.current = new Set(map.keys());
-            saveSeen(session.pid, map.keys());
-            return;
-          }
+    const sync = async () => {
+      try {
+        const res = await apiJson<{ stages: Stage[]; done: Record<string, string> }>(
+          `/api/participant?pid=${encodeURIComponent(session.pid)}&code=${encodeURIComponent(session.code)}`,
+          { headers: { 'x-participant-token': session.token } },
+        );
+        if (!alive) return;
+        const map = toDoneMap(res.done);
+        setStages(res.stages);
+        setDone(map);
+        setLoaded(true);
+
+        try {
+          localStorage.setItem(PROGRESS_CACHE_KEY, JSON.stringify({ pid: session.pid, stages: res.stages, done: res.done }));
+        } catch {
+          /* ignore */
+        }
+
+        if (!seen.current) {
+          seen.current = new Set(map.keys());
+          saveSeen(session.pid, map.keys());
+        } else {
           const fresh = [...map.keys()].filter((id) => !seen.current!.has(id));
-          // Marcação desfeita sai do "visto" para comemorar de novo se voltar.
           seen.current = new Set([...seen.current].filter((id) => map.has(id)));
           fresh.forEach((id) => seen.current!.add(id));
           saveSeen(session.pid, seen.current);
           if (fresh.length) setQueue((q) => [...q, ...fresh]);
-        },
-        () => {
-          retry = setTimeout(listen, 2000);
-        },
-      );
+        }
+      } catch {
+        /* mantém cache offline e tenta novamente no próximo ciclo */
+      } finally {
+        if (alive) timer = setTimeout(sync, 5000);
+      }
     };
-    listen();
-    return () => {
-      clearTimeout(retry);
-      unsub();
-    };
-  }, [session.pid]);
 
-  // Mantém código e nome em dia com o servidor (e no cache do aparelho).
-  useEffect(
-    () =>
-      onSnapshot(
-        doc(db, 'participants', session.pid),
-        (snap) => {
-          if (snap.exists()) updateSession({ pid: session.pid, code: snap.get('code'), firstName: snap.get('firstName') });
-        },
-        () => {},
-      ),
-    [session.pid],
-  );
+    const onWake = () => {
+      if (document.visibilityState === 'visible') {
+        clearTimeout(timer);
+        sync();
+      }
+    };
+
+    sync();
+    window.addEventListener('focus', onWake);
+    document.addEventListener('visibilitychange', onWake);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      window.removeEventListener('focus', onWake);
+      document.removeEventListener('visibilitychange', onWake);
+    };
+  }, [session.pid, session.code, session.token]);
 
   const celebrateId = queue[0];
   const celebrate = (celebrateId && stages?.find((s) => s.id === celebrateId && s.active)) || null;
 
-  // Etapa inativa ou inexistente na fila: pula.
   useEffect(() => {
     if (celebrateId && stages && !celebrate) setQueue((q) => q.slice(1));
   }, [celebrateId, stages, celebrate]);

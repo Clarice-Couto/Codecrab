@@ -1,7 +1,6 @@
-import { collection, doc, onSnapshot, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, addDoc, getDocs, limit } from 'firebase/firestore';
 import { useEffect, useState } from 'preact/hooks';
 import { normalizeEmail } from '@shared/validation';
-import { db } from '../lib/firebase';
+import { ApiError, apiJson } from '../lib/api';
 import { markId, type Mark } from '../lib/marks';
 import type { Founder } from './useFounder';
 
@@ -9,98 +8,218 @@ export interface CodeEntry {
   code: string;
   pid: string;
   firstName: string;
-  done: Record<string, Timestamp>;
-}
-
-/**
- * Índice código → primeiro nome + etapas feitas. Fica no cache do aparelho
- * (IndexedDB), então a prévia antes de confirmar funciona sem rede.
- */
-export function useCodes() {
-  const [codes, setCodes] = useState<Map<string, CodeEntry> | null>(null);
-  const [fromCache, setFromCache] = useState(true);
-  useEffect(() => {
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    let unsub = () => {};
-    const listen = () => {
-      unsub = onSnapshot(
-        collection(db, 'codes'),
-        { includeMetadataChanges: true },
-        (snap) => {
-          const m = new Map<string, CodeEntry>();
-          snap.forEach((d) => m.set(d.id, { code: d.id, ...(d.data() as Omit<CodeEntry, 'code'>) }));
-          setCodes(m);
-          setFromCache(snap.metadata.fromCache);
-        },
-        () => {
-          retry = setTimeout(listen, 3000);
-        },
-      );
-    };
-    listen();
-    return () => {
-      clearTimeout(retry);
-      unsub();
-    };
-  }, []);
-  return { codes, fromCache };
+  done: Record<string, string>;
 }
 
 export interface MyMark extends Mark {
   id: string;
-  pending: boolean; // ainda na fila do aparelho (sem confirmação do servidor)
+  pending: boolean;
 }
 
-/** Marcações feitas por este founder, com estado da fila offline. */
-export function useMyMarks(email: string) {
-  const [marks, setMarks] = useState<MyMark[]>([]);
-  useEffect(
-    () =>
-      onSnapshot(
-        query(collection(db, 'marks'), where('by', '==', email)),
-        { includeMetadataChanges: true },
-        (snap) => {
-          const list = snap.docs.map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: 'estimate' }) as Mark), pending: d.metadata.hasPendingWrites }));
-          list.sort((a, b) => (b.clientAt?.toMillis() ?? 0) - (a.clientAt?.toMillis() ?? 0));
-          setMarks(list);
-        },
-        () => {},
-      ),
-    [email],
-  );
-  return marks;
+interface QueuedMark {
+  id: string;
+  pid: string;
+  code: string;
+  stageId: string;
+  by: string;
+  byName: string;
+  clientAt: string;
 }
 
-/**
- * Marca a etapa. Não espera o servidor: com rede cai em ~1 s; sem rede fica
- * na fila do Firestore e sincroniza sozinho. O retorno resolve no servidor.
- */
-export function markStage(founder: Founder, entry: CodeEntry, stageId: string) {
-  return setDoc(doc(db, 'marks', markId(entry.code, stageId)), {
-    pid: entry.pid,
-    code: entry.code,
-    stageId,
-    by: founder.email,
-    byName: founder.name,
-    at: serverTimestamp(),
-    clientAt: Timestamp.now(),
+const CODES_CACHE_KEY = 'crabquest:founder:codes';
+const QUEUE_KEY = 'crabquest:founder:queue';
+
+function loadCachedCodes(): Map<string, CodeEntry> | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CODES_CACHE_KEY) ?? 'null') as CodeEntry[] | null;
+    if (!raw) return null;
+    return new Map(raw.map((c) => [c.code, c]));
+  } catch {
+    return null;
+  }
+}
+
+function loadQueue(): QueuedMark[] {
+  try {
+    return JSON.parse(localStorage.getItem(QUEUE_KEY) ?? '[]') as QueuedMark[];
+  } catch {
+    return [];
+  }
+}
+
+function saveQueue(q: QueuedMark[]) {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  } catch {
+    /* ignore */
+  }
+}
+
+let syncListeners: Array<() => void> = [];
+function notifySync() {
+  syncListeners.forEach((fn) => fn());
+}
+
+/** Sincroniza códigos + últimas marcações + fila offline do founder. */
+export function useFounderData(founder: Founder) {
+  const [codes, setCodes] = useState<Map<string, CodeEntry> | null>(() => loadCachedCodes());
+  const [fromCache, setFromCache] = useState(true);
+  const [serverMarks, setServerMarks] = useState<MyMark[]>([]);
+  const [queued, setQueued] = useState<QueuedMark[]>(() => loadQueue());
+
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const flushAndSync = async () => {
+      const q = loadQueue();
+      if (q.length && navigator.onLine) {
+        const remaining: QueuedMark[] = [];
+        for (const item of q) {
+          try {
+            await apiJson('/api/founder', {
+              method: 'POST',
+              token: founder.token,
+              body: JSON.stringify({
+                action: 'mark',
+                pid: item.pid,
+                code: item.code,
+                stageId: item.stageId,
+                clientAt: item.clientAt,
+              }),
+            });
+          } catch (e) {
+            if (e instanceof ApiError && e.status === 403) {
+              window.dispatchEvent(new Event('crabquest:founder-unauthorized'));
+              return;
+            }
+            // Erro definitivo de validação descarta da fila; erro de rede mantém na fila.
+            if (!(e instanceof ApiError) || e.code === 'unavailable' || e.status >= 500) {
+              remaining.push(item);
+            }
+          }
+        }
+        saveQueue(remaining);
+        if (alive) setQueued(remaining);
+      }
+
+      try {
+        const res = await apiJson<{ codes: CodeEntry[]; myMarks: Omit<MyMark, 'pending'>[] }>('/api/founder?action=sync', {
+          token: founder.token,
+        });
+        if (!alive) return;
+        const m = new Map(res.codes.map((c) => [c.code, c]));
+        setCodes(m);
+        setFromCache(false);
+        setServerMarks(res.myMarks.map((k) => ({ ...k, pending: false })));
+        try {
+          localStorage.setItem(CODES_CACHE_KEY, JSON.stringify(res.codes));
+        } catch {
+          /* ignore */
+        }
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 403) {
+          window.dispatchEvent(new Event('crabquest:founder-unauthorized'));
+          return;
+        }
+        if (alive) setFromCache(true);
+      } finally {
+        if (alive) timer = setTimeout(flushAndSync, 5000);
+      }
+    };
+
+    const triggerNow = () => {
+      if (alive) setQueued(loadQueue());
+      clearTimeout(timer);
+      flushAndSync();
+    };
+
+    syncListeners.push(triggerNow);
+    flushAndSync();
+    window.addEventListener('online', triggerNow);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      syncListeners = syncListeners.filter((fn) => fn !== triggerNow);
+      window.removeEventListener('online', triggerNow);
+    };
+  }, [founder.token]);
+
+  const queuedIds = new Set(queued.map((q) => q.id));
+  const pendingMarks: MyMark[] = queued.map((q) => ({
+    id: q.id,
+    pid: q.pid,
+    code: q.code,
+    stageId: q.stageId,
+    by: q.by,
+    byName: q.byName,
+    at: null,
+    clientAt: q.clientAt,
     undone: false,
-    undoneBy: null,
-    undoneAt: null,
-  });
+    pending: true,
+  }));
+  const myMarks = [...pendingMarks, ...serverMarks.filter((m) => !queuedIds.has(m.id))].sort(
+    (a, b) => new Date(b.clientAt).getTime() - new Date(a.clientAt).getTime(),
+  );
+
+  return { codes, fromCache, myMarks };
 }
 
-export function undoMark(founder: Founder, id: string) {
-  return updateDoc(doc(db, 'marks', id), { undone: true, undoneBy: founder.email, undoneAt: serverTimestamp() });
+/** Marca a etapa; se estiver sem rede, guarda na fila local e envia depois. */
+export async function markStage(founder: Founder, entry: CodeEntry, stageId: string) {
+  const clientAt = new Date().toISOString();
+  const id = markId(entry.code, stageId);
+
+  if (!navigator.onLine) {
+    const q = loadQueue().filter((x) => x.id !== id);
+    q.unshift({ id, pid: entry.pid, code: entry.code, stageId, by: founder.email, byName: founder.name, clientAt });
+    saveQueue(q);
+    notifySync();
+    return { queued: true };
+  }
+
+  try {
+    await apiJson('/api/founder', {
+      method: 'POST',
+      token: founder.token,
+      body: JSON.stringify({ action: 'mark', pid: entry.pid, code: entry.code, stageId, clientAt }),
+    });
+    notifySync();
+    return { queued: false };
+  } catch (e) {
+    if (e instanceof ApiError && (e.code === 'unavailable' || e.status >= 500)) {
+      const q = loadQueue().filter((x) => x.id !== id);
+      q.unshift({ id, pid: entry.pid, code: entry.code, stageId, by: founder.email, byName: founder.name, clientAt });
+      saveQueue(q);
+      notifySync();
+      return { queued: true };
+    }
+    throw e;
+  }
+}
+
+export async function undoMark(founder: Founder, id: string) {
+  const q = loadQueue();
+  if (q.some((item) => item.id === id)) {
+    saveQueue(q.filter((item) => item.id !== id));
+    notifySync();
+    return;
+  }
+  await apiJson('/api/founder', {
+    method: 'POST',
+    token: founder.token,
+    body: JSON.stringify({ action: 'undo', id }),
+  });
+  notifySync();
 }
 
 /** Resgate presencial: acha o cadastro pelo e-mail (precisa de rede). */
 export async function findByEmail(founder: Founder, email: string) {
-  const snap = await getDocs(query(collection(db, 'participants'), where('email', '==', normalizeEmail(email)), limit(1)));
-  const d = snap.docs[0];
-  if (!d) return null;
-  addDoc(collection(db, 'audit'), { type: 'rescue', actor: founder.email, pid: d.id, at: serverTimestamp() }).catch(() => {});
-  return { pid: d.id, code: d.get('code') as string, firstName: d.get('firstName') as string, name: d.get('name') as string };
+  const res = await apiJson<{ found: { pid: string; code: string; firstName: string; name: string } | null }>(
+    `/api/founder?action=find&email=${encodeURIComponent(normalizeEmail(email))}`,
+    { token: founder.token },
+  );
+  return res.found;
 }
 
 export function useOnline() {

@@ -1,27 +1,15 @@
-import type { Timestamp } from 'firebase/firestore';
-
-/** Documento marks/{code}_{stageId}. */
+/** Marcação retornada pela API (/api/founder). */
 export interface Mark {
   pid: string;
   code: string;
   stageId: string;
-  by: string; // e-mail do founder
+  by: string;
   byName: string;
-  at: Timestamp | null; // hora do servidor (null enquanto está na fila offline)
-  clientAt: Timestamp; // hora em que o founder confirmou no aparelho
+  at: string | null;
+  clientAt: string;
   undone: boolean;
   undoneBy?: string | null;
-  undoneAt?: Timestamp | null;
+  undoneAt?: string | null;
 }
 
 export const markId = (code: string, stageId: string) => `${code}_${stageId}`;
-
-/** Etapas concluídas (ignora marcações desfeitas) → hora da conclusão. */
-export function doneMap(marks: Mark[]): Map<string, Date> {
-  const m = new Map<string, Date>();
-  for (const k of marks) {
-    if (k.undone) continue;
-    m.set(k.stageId, (k.at ?? k.clientAt)?.toDate?.() ?? new Date());
-  }
-  return m;
-}

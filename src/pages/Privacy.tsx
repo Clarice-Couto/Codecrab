@@ -4,7 +4,7 @@ import { Byline } from '../ui/Brand';
 /**
  * Texto curto de privacidade. RASCUNHO: os trechos [a confirmar] precisam
  * ser revisados pela CodeCrab antes do evento. Versão: 2026-12-04
- * (mudou o texto? atualize PRIVACY_VERSION em functions/src/participants.ts).
+ * (mudou o texto? atualize PRIVACY_VERSION em api/participant.ts).
  */
 export function Privacy() {
   return (
@@ -42,7 +42,7 @@ export function Privacy() {
 
       <h2>Com quem compartilhamos</h2>
       <p>
-        Ninguém de fora da CodeCrab acessa a lista. Os dados ficam guardados no Google Firebase (Google Cloud).
+        Ninguém de fora da CodeCrab acessa a lista. Os dados ficam guardados na infraestrutura Vercel e PostgreSQL (Neon).
         [a confirmar: se os dados de quem for sorteado serão enviados ao GDG Recife para emitir o ingresso]
       </p>
 

@@ -1,72 +1,65 @@
-import { browserPopupRedirectResolver, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { clearIndexedDbPersistence, doc, getDoc, terminate } from 'firebase/firestore';
 import { useEffect, useState } from 'preact/hooks';
-import { auth, db } from '../lib/firebase';
+import { ApiError, apiJson } from '../lib/api';
 
 export interface Founder {
   uid: string;
   email: string;
   name: string;
+  token: string;
 }
 
 export type FounderState =
   | { status: 'loading' }
   | { status: 'signed-out'; error?: string }
-  | { status: 'denied'; email: string }
   | { status: 'ready'; founder: Founder };
 
-// Último founder confirmado neste aparelho: o painel abre mesmo sem rede.
 const KEY = 'crabquest:founder';
 
-async function resolve(user: User): Promise<FounderState> {
-  if (user.isAnonymous || !user.email) return { status: 'signed-out' };
-  const email = user.email.toLowerCase();
+function loadCached(): Founder | null {
   try {
-    const snap = await getDoc(doc(db, 'founders', email));
-    if (!snap.exists() || snap.get('active') !== true) return { status: 'denied', email };
-    const founder = { uid: user.uid, email, name: (snap.get('name') as string) || user.displayName || email };
-    localStorage.setItem(KEY, JSON.stringify(founder));
-    return { status: 'ready', founder };
+    const raw = localStorage.getItem(KEY);
+    const f = raw ? (JSON.parse(raw) as Partial<Founder>) : null;
+    if (f?.token && f.name && f.email) return f as Founder;
+    return null;
   } catch {
-    // Offline: confia no último founder confirmado neste aparelho.
-    // (As regras do Firestore validam de novo quando a escrita sincroniza.)
-    const cached = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Founder | null;
-    if (cached?.uid === user.uid) return { status: 'ready', founder: cached };
-    return { status: 'signed-out', error: 'Sem conexão para confirmar teu acesso. Tenta de novo com internet.' };
+    return null;
   }
 }
 
 export function useFounder() {
-  const [state, setState] = useState<FounderState>({ status: 'loading' });
+  const [state, setState] = useState<FounderState>(() => {
+    const cached = loadCached();
+    return cached ? { status: 'ready', founder: cached } : { status: 'signed-out' };
+  });
 
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, (user) => {
-        if (!user) return setState({ status: 'signed-out' });
-        resolve(user).then(setState);
-      }),
-    [],
-  );
+  useEffect(() => {
+    const onUnauthorized = () => {
+      localStorage.removeItem(KEY);
+      setState({ status: 'signed-out', error: 'Sessão expirada. Entre novamente.' });
+    };
+    window.addEventListener('crabquest:founder-unauthorized', onUnauthorized);
+    return () => window.removeEventListener('crabquest:founder-unauthorized', onUnauthorized);
+  }, []);
 
-  async function login() {
+  async function login(name: string, email: string, password: string) {
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+      const res = await apiJson<{ token: string; founder: { uid: string; name: string; email: string } }>('/api/founder', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'login', name, email, password }),
+      });
+      const founder: Founder = { ...res.founder, token: res.token };
+      localStorage.setItem(KEY, JSON.stringify(founder));
+      setState({ status: 'ready', founder });
     } catch (e) {
-      const code = (e as { code?: string }).code ?? '';
-      if (code.includes('popup-closed') || code.includes('cancelled')) return;
-      setState({ status: 'signed-out', error: 'Não deu pra entrar com o Google. Tenta de novo.' });
+      const msg = e instanceof ApiError ? e.message : 'Não deu pra entrar. Tenta de novo.';
+      setState({ status: 'signed-out', error: msg });
     }
   }
 
-  /** Sai e apaga o cache local (nomes e códigos) deste aparelho. */
-  async function logout() {
+  function logout() {
     localStorage.removeItem(KEY);
     localStorage.removeItem('crabquest:founder:stage');
-    await signOut(auth);
-    await terminate(db);
-    await clearIndexedDbPersistence(db).catch(() => {});
+    localStorage.removeItem('crabquest:founder:codes');
     location.reload();
   }
 
