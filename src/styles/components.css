@@ -652,6 +652,10 @@ body.theme-dark {
   border-color: #1e1e1e;
 }
 
+.theme-dark .pill {
+  border-color: #666;
+}
+
 .btn--light {
   background: #f0f0f0;
   color: #1e1e1e;

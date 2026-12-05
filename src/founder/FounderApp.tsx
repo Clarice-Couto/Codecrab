@@ -40,6 +40,9 @@ function Panel({ founder, onLogout }: { founder: Founder; onLogout: () => void }
     return (
       <main class="screen center" aria-busy="true">
         <p class="mono">carregando etapas…</p>
+        <a class="btn btn--ghost btn--small" href="/" onClick={onLinkClick}>
+          ← voltar para a trilha
+        </a>
       </main>
     );
   }
@@ -48,13 +51,17 @@ function Panel({ founder, onLogout }: { founder: Founder; onLogout: () => void }
     return (
       <main class="screen">
         <TopBar founder={founder} onLogout={onLogout} />
-        {stage && (
-          <div>
-            <button class="pill" onClick={() => setView('mark')}>
-              ← voltar
+        <div>
+          {stage ? (
+            <button class="btn btn--light btn--small" type="button" onClick={() => setView('mark')}>
+              ← Voltar para marcar
             </button>
-          </div>
-        )}
+          ) : (
+            <a class="btn btn--light btn--small" href="/" onClick={onLinkClick}>
+              ← Voltar para a trilha
+            </a>
+          )}
+        </div>
         <h1>
           Onde você <b>está?</b>
         </h1>
@@ -74,6 +81,7 @@ function Panel({ founder, onLogout }: { founder: Founder; onLogout: () => void }
     return (
       <Rescue
         founder={founder}
+        onLogout={onLogout}
         onBack={() => setView('mark')}
         onSelectCode={(pickedCode) => {
           setPrefillCode(pickedCode);
@@ -252,9 +260,14 @@ function MarkScreen({
         )}
         {codes === null && isValidCode(code) && <div class="notice notice--info">Carregando lista de códigos…</div>}
         {entry === null && codes !== null && (
-          <div class="notice notice--error">
-            Código {code} não encontrado.
-            {!online && ' Você está offline: cadastros muito recentes podem não ter chegado.'}
+          <div class="stack">
+            <div class="notice notice--error">
+              Código {code} não encontrado.
+              {!online && ' Você está offline: cadastros muito recentes podem não ter chegado.'}
+            </div>
+            <button class="btn btn--ghost btn--small" type="button" onClick={reset}>
+              Limpar código
+            </button>
           </div>
         )}
         {entry && (
@@ -281,9 +294,14 @@ function MarkScreen({
                 </button>
               </>
             ) : (
-              <button class="btn btn--go btn--block btn--huge" onClick={confirm}>
-                ✓ Confirmar {stage.name}
-              </button>
+              <>
+                <button class="btn btn--go btn--block btn--huge" onClick={confirm}>
+                  ✓ Confirmar {stage.name}
+                </button>
+                <button class="btn btn--ghost btn--block" type="button" onClick={reset}>
+                  Cancelar / outro código
+                </button>
+              </>
             )}
           </div>
         )}
@@ -346,7 +364,17 @@ function MarkScreen({
   );
 }
 
-function Rescue({ founder, onBack, onSelectCode }: { founder: Founder; onBack: () => void; onSelectCode: (code: string) => void }) {
+function Rescue({
+  founder,
+  onLogout,
+  onBack,
+  onSelectCode,
+}: {
+  founder: Founder;
+  onLogout: () => void;
+  onBack: () => void;
+  onSelectCode: (code: string) => void;
+}) {
   const [queryText, setQueryText] = useState('');
   const [results, setResults] = useState<FoundParticipant[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -367,9 +395,10 @@ function Rescue({ founder, onBack, onSelectCode }: { founder: Founder; onBack: (
 
   return (
     <main class="screen founder">
+      <TopBar founder={founder} onLogout={onLogout} />
       <div>
-        <button class="pill" onClick={onBack}>
-          ← voltar
+        <button class="btn btn--light btn--small" type="button" onClick={onBack}>
+          ← Voltar para marcar
         </button>
       </div>
       <h1>
@@ -406,6 +435,9 @@ function Rescue({ founder, onBack, onSelectCode }: { founder: Founder; onBack: (
             </button>
           </div>
         ))}
+      <button class="btn btn--ghost btn--block" type="button" onClick={onBack}>
+        ← Voltar para marcar
+      </button>
     </main>
   );
 }
