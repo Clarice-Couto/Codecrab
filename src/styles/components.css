@@ -325,6 +325,10 @@
   min-height: 80dvh;
 }
 
+.gate-login > form {
+  margin-inline: auto;
+}
+
 .muted {
   color: var(--ink-soft);
 }

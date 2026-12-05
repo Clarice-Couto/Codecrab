@@ -59,7 +59,6 @@ export function Recover() {
             autocorrect="off"
             spellcheck={false}
             maxLength={CODE_LENGTH}
-            placeholder="K7PX"
           />
         </label>
 

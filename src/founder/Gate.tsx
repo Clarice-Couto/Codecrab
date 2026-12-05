@@ -40,7 +40,7 @@ export function Gate({ title, children }: { title: string; children: (founder: F
             ← voltar para a trilha
           </a>
         </div>
-        <div class="center" style={{ minHeight: '65dvh' }}>
+        <div class="center gate-login" style={{ minHeight: '65dvh' }}>
           <PixelCrab size={72} />
           <span class="pill">{'// só founders'}</span>
           <h1>
@@ -51,7 +51,6 @@ export function Gate({ title, children }: { title: string; children: (founder: F
               <span class="field__label">seu nome</span>
               <input
                 class="field__input"
-                placeholder="Clarice"
                 value={name}
                 onInput={(e) => setName(e.currentTarget.value)}
                 autofocus
@@ -63,7 +62,6 @@ export function Gate({ title, children }: { title: string; children: (founder: F
               <input
                 class="field__input"
                 type="password"
-                placeholder="••••••"
                 value={password}
                 onInput={(e) => setPassword(e.currentTarget.value)}
                 required
