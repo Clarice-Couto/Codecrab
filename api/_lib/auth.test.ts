@@ -14,6 +14,12 @@ describe('api auth', () => {
     else process.env.FOUNDER_PASS = prev;
   });
 
+  it('usa senha padrão quando FOUNDER_PASS não está definida', () => {
+    delete process.env.FOUNDER_PASS;
+    expect(verifyFounderPass('codecrab2026')).toBe(true);
+    expect(verifyFounderPass('outra')).toBe(false);
+  });
+
   it('valida senha de founder com timingSafeEqual', () => {
     expect(verifyFounderPass('segredo-teste-123')).toBe(true);
     expect(verifyFounderPass('errada')).toBe(false);

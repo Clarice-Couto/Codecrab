@@ -16,11 +16,9 @@ Esta branch (`vercel-postgres`) substitui o Firebase por **Vercel Serverless Fun
    - Conecte ao projeto: a Vercel injeta `DATABASE_URL` / `POSTGRES_URL` automaticamente.
    *(Se preferir usar Supabase, basta colar a Connection String do Postgres na variável `DATABASE_URL`.)*
 
-3. **Configure a senha dos founders (`FOUNDER_PASS`):**
-   - Na Vercel → **Settings → Environment Variables**, crie:
-     - **Name:** `FOUNDER_PASS`
-     - **Value:** uma senha forte para a equipe (ex.: `CodeCrabDevFest2026!`)
-   - Depois faça um **Redeploy** (aba *Deployments → ... → Redeploy*) para ativar `DATABASE_URL` e `FOUNDER_PASS`.
+3. **Senha dos founders (já funciona direto):**
+   - O painel `/f` e `/admin` já aceita a senha padrão **`codecrab2026`** (e se quiser trocar depois, basta criar a variável `FOUNDER_PASS` em **Settings → Environment Variables** na Vercel).
+   - Se acabou de conectar o Neon, faça um **Redeploy** (aba *Deployments → ... → Redeploy*) para ativar `DATABASE_URL`.
 
 4. **Pronto! As tabelas são criadas sozinhas:**
    - Na primeira vez que alguém abrir o site, o servidor cria automaticamente as tabelas `config_stages`, `participants`, `marks` e `audit_logs` e insere as **7 etapas padrão**.

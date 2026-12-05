@@ -3,11 +3,10 @@ import { useState } from 'preact/hooks';
 import { PixelCrab } from '../ui/PixelCrab';
 import { useFounder, type Founder } from './useFounder';
 
-/** Login com senha dos founders (funciona em qualquer navegador, sem popup Google). */
+/** Login simples para founders e admin (nome + senha). */
 export function Gate({ title, children }: { title: string; children: (founder: Founder, logout: () => void) => ComponentChildren }) {
   const { state, login, logout } = useFounder();
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -24,7 +23,7 @@ export function Gate({ title, children }: { title: string; children: (founder: F
       e.preventDefault();
       setBusy(true);
       try {
-        await login(name, email, password);
+        await login(name, '', password);
       } finally {
         setBusy(false);
       }
@@ -49,17 +48,7 @@ export function Gate({ title, children }: { title: string; children: (founder: F
             />
           </label>
           <label class="field">
-            <span class="field__label">e-mail (opcional)</span>
-            <input
-              class="field__input"
-              type="email"
-              placeholder="claricecouto2007@gmail.com"
-              value={email}
-              onInput={(e) => setEmail(e.currentTarget.value)}
-            />
-          </label>
-          <label class="field">
-            <span class="field__label">senha dos founders</span>
+            <span class="field__label">senha</span>
             <input
               class="field__input"
               type="password"
