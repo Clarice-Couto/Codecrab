@@ -21,7 +21,7 @@ if (project.startsWith('demo-')) process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.
 const FOUNDERS = [{ email: 'lucas18calixto@gmail.com', name: 'Calixto' }];
 
 const COLORS = ['blue', 'red', 'yellow', 'green'];
-const STAGES = ['NERD · térreo', 'NERD · 1º andar', 'NERD · 2º andar', 'NERD · 3º andar', 'Espaço Bradesco', 'Banker 1', 'Banker 2'].map(
+const STAGES = ['NERD · térreo', 'NERD · 1º andar', 'NERD · 2º andar', 'NERD · 3º andar', 'Espaço Bradesco', 'Bunker 1', 'Bunker 2'].map(
   (name, i) => ({
     id: `etapa-${i + 1}`,
     name,
