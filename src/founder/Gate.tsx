@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { onLinkClick } from '../router';
 import { PixelCrab } from '../ui/PixelCrab';
 import { useFounder, type Founder } from './useFounder';
 
@@ -29,43 +30,58 @@ export function Gate({ title, children }: { title: string; children: (founder: F
       }
     }
 
+    const otherHref = title === 'Admin' ? '/f' : '/admin';
+    const otherLabel = title === 'Admin' ? 'Ir para painel de marcação (/f)' : 'Ir para painel admin (/admin)';
+
     return (
-      <main class="screen center">
-        <PixelCrab size={72} />
-        <span class="pill">{'// só founders'}</span>
-        <h1>
-          Crab Quest <b>{title}</b>
-        </h1>
-        <form class="stack" style={{ width: '100%', maxWidth: '340px', textAlign: 'left' }} onSubmit={submit}>
-          <label class="field">
-            <span class="field__label">seu nome</span>
-            <input
-              class="field__input"
-              placeholder="Clarice"
-              value={name}
-              onInput={(e) => setName(e.currentTarget.value)}
-              required
-            />
-          </label>
-          <label class="field">
-            <span class="field__label">senha</span>
-            <input
-              class="field__input"
-              type="password"
-              value={password}
-              onInput={(e) => setPassword(e.currentTarget.value)}
-              required
-            />
-          </label>
-          {state.error && (
-            <div class="notice notice--error" role="alert">
-              {state.error}
-            </div>
-          )}
-          <button class="btn btn--primary btn--block" type="submit" disabled={busy || name.trim().length < 2 || !password}>
-            {busy ? 'Entrando…' : 'Entrar'}
-          </button>
-        </form>
+      <main class="screen">
+        <div>
+          <a class="pill" href="/" onClick={onLinkClick}>
+            ← voltar para a trilha
+          </a>
+        </div>
+        <div class="center" style={{ minHeight: '65dvh' }}>
+          <PixelCrab size={72} />
+          <span class="pill">{'// só founders'}</span>
+          <h1>
+            Crab Quest <b>{title}</b>
+          </h1>
+          <form class="stack" style={{ width: '100%', maxWidth: '340px', textAlign: 'left' }} onSubmit={submit}>
+            <label class="field">
+              <span class="field__label">seu nome</span>
+              <input
+                class="field__input"
+                placeholder="Clarice"
+                value={name}
+                onInput={(e) => setName(e.currentTarget.value)}
+                autofocus
+                required
+              />
+            </label>
+            <label class="field">
+              <span class="field__label">senha</span>
+              <input
+                class="field__input"
+                type="password"
+                placeholder="••••••"
+                value={password}
+                onInput={(e) => setPassword(e.currentTarget.value)}
+                required
+              />
+            </label>
+            {state.error && (
+              <div class="notice notice--error" role="alert">
+                {state.error}
+              </div>
+            )}
+            <button class="btn btn--primary btn--block" type="submit" disabled={busy || name.trim().length < 2 || !password}>
+              {busy ? 'Entrando…' : 'Entrar'}
+            </button>
+          </form>
+          <a class="btn btn--ghost" href={otherHref} onClick={onLinkClick}>
+            {otherLabel}
+          </a>
+        </div>
       </main>
     );
   }

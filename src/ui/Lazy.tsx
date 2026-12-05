@@ -6,9 +6,15 @@ export function Lazy({ load }: { load: () => Promise<{ default: ComponentType }>
   const [C, setC] = useState<ComponentType | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    let alive = true;
+    setC(null);
+    setFailed(false);
     load()
-      .then((m) => setC(() => m.default))
-      .catch(() => setFailed(true));
+      .then((m) => alive && setC(() => m.default))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
   }, [load]);
   if (failed) {
     return (

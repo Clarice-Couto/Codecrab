@@ -8,8 +8,8 @@ const loadAdmin = () => import('./admin/AdminApp');
 
 export function App() {
   const path = usePath();
-  if (path === '/f' || path.startsWith('/f/')) return <Lazy load={loadFounder} />;
-  if (path === '/admin') return <Lazy load={loadAdmin} />;
+  if (path === '/f' || path.startsWith('/f/')) return <Lazy key="founder" load={loadFounder} />;
+  if (path === '/admin' || path.startsWith('/admin/')) return <Lazy key="admin" load={loadAdmin} />;
   if (path === '/privacidade') return <Privacy />;
   return <ParticipantApp path={path} />;
 }

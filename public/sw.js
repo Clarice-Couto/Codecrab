@@ -2,7 +2,7 @@
    - Páginas: rede primeiro (pega versão nova), cache se estiver offline.
    - /assets/*: nomes com hash, então cache primeiro (nunca mudam).
    Dados ficam com o Firestore (cache próprio em IndexedDB). */
-const CACHE = 'crabquest-v3';
+const CACHE = 'crabquest-v4';
 const SHELL = ['/', '/brand/codecrab-icon.png', '/brand/codecrab-icon-64.png'];
 
 // Na instalação, lê o index.html e guarda os assets que ele referencia

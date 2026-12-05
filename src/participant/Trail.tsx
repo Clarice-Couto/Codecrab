@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Stage, StageColor } from '@shared/progress';
 import { Byline, LockupSlot } from '../ui/Brand';
 import { CodeHeader } from '../ui/CodeHeader';
 import { PixelCrab } from '../ui/PixelCrab';
 import { PuzzlePiece } from '../ui/PuzzlePiece';
-import type { Session } from './session';
+import { logoutParticipant, type Session } from './session';
 import { summarize, useProgress } from './useProgress';
 
 const CORE: Record<StageColor, string> = {
@@ -72,6 +72,7 @@ function Victory({ firstName }: { firstName: string }) {
 
 export function Trail({ session }: { session: Session }) {
   const progress = useProgress(session);
+  const [confirmExit, setConfirmExit] = useState(false);
   const { active, doneCount, total, remaining, apto } = summarize(progress);
   const nextId = active.find((s) => !progress.done.has(s.id))?.id;
 
@@ -144,6 +145,23 @@ export function Trail({ session }: { session: Session }) {
             })}
           </ol>
         )}
+
+        <div class="center" style={{ minHeight: 'auto', paddingTop: '8px' }}>
+          {confirmExit ? (
+            <div class="row">
+              <button class="btn btn--danger btn--small" onClick={logoutParticipant}>
+                Confirmar saída
+              </button>
+              <button class="btn btn--ghost btn--small" onClick={() => setConfirmExit(false)}>
+                cancelar
+              </button>
+            </div>
+          ) : (
+            <button class="btn btn--ghost btn--small muted" onClick={() => setConfirmExit(true)}>
+              Sair / trocar cadastro
+            </button>
+          )}
+        </div>
 
         <Byline />
       </main>

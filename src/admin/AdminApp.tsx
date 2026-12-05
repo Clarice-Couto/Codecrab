@@ -3,6 +3,7 @@ import { activeStages, STAGE_COLORS, type Stage, type StageColor } from '@shared
 import { maskPhoneBR } from '@shared/validation';
 import { apiJson } from '../lib/api';
 import { useStages } from '../lib/stages';
+import { onLinkClick } from '../router';
 import { Gate } from '../founder/Gate';
 import type { Founder } from '../founder/useFounder';
 import { completedAt, download, formatRecife, toCsv } from './csv';
@@ -26,6 +27,12 @@ function Admin({ founder, onLogout }: { founder: Founder; onLogout: () => void }
       <div class="topbar">
         <span class="pill pill--dark">{'// crab quest admin'}</span>
         <span class="mono topbar__who">{founder.name}</span>
+        <a class="btn btn--ghost btn--small" href="/f" onClick={onLinkClick}>
+          ← marcar
+        </a>
+        <a class="btn btn--ghost btn--small" href="/" onClick={onLinkClick}>
+          trilha
+        </a>
         <button class="btn btn--ghost btn--small" onClick={onLogout}>
           sair
         </button>

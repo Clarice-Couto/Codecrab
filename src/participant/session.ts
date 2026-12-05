@@ -49,6 +49,17 @@ export function retrySession() {
   set(cached ? { status: 'ready', session: cached } : { status: 'new' });
 }
 
+export function logoutParticipant() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('crabquest:progress');
+    localStorage.removeItem('crabquest:seen');
+  } catch {
+    /* ignore */
+  }
+  set({ status: 'new' });
+}
+
 export function useSession(): SessionState {
   const [state, setState] = useState(current);
   useEffect(() => {

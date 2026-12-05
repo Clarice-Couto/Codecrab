@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CODE_LENGTH, isValidCode, normalizeCode } from '@shared/code';
 import { computeProgress, type Stage } from '@shared/progress';
 import { useActiveStages } from '../lib/stages';
+import { onLinkClick } from '../router';
 import { findByEmail, markStage, undoMark, useFounderData, useOnline, type CodeEntry } from './data';
 import { Gate } from './Gate';
 import type { Founder } from './useFounder';
@@ -46,6 +47,13 @@ function Panel({ founder, onLogout }: { founder: Founder; onLogout: () => void }
     return (
       <main class="screen">
         <TopBar founder={founder} onLogout={onLogout} />
+        {stage && (
+          <div>
+            <button class="pill" onClick={() => setView('mark')}>
+              ← voltar
+            </button>
+          </div>
+        )}
         <h1>
           Onde você <b>está?</b>
         </h1>
@@ -72,6 +80,12 @@ function TopBar({ founder, onLogout }: { founder: Founder; onLogout: () => void 
     <div class="topbar">
       <span class={`status-dot ${online ? 'is-on' : 'is-off'}`}>{online ? 'online' : 'offline'}</span>
       <span class="mono topbar__who">{founder.name}</span>
+      <a class="btn btn--ghost btn--small" href="/" onClick={onLinkClick}>
+        trilha
+      </a>
+      <a class="btn btn--ghost btn--small" href="/admin" onClick={onLinkClick}>
+        admin
+      </a>
       <button class="btn btn--ghost btn--small" onClick={onLogout}>
         sair
       </button>
