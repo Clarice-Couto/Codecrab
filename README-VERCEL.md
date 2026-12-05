@@ -20,6 +20,13 @@ Esta branch (`vercel-postgres`) substitui o Firebase por **Vercel Serverless Fun
    - O painel `/f` e `/admin` já aceita a senha padrão **`codecrab2026`** (e se quiser trocar depois, basta criar a variável `FOUNDER_PASS` em **Settings → Environment Variables** na Vercel).
    - Se acabou de conectar o Neon, faça um **Redeploy** (aba *Deployments → ... → Redeploy*) para ativar `DATABASE_URL`.
 
+4. **Envio automático do código por e-mail (opcional):**
+   - Ao cadastrar, se houver um provedor configurado nas Environment Variables da Vercel, o sistema envia o código de 4 caracteres para o e-mail do participante automaticamente (sem nunca travar o cadastro se falhar).
+   - Opções aceitas (escolha **apenas uma**):
+     - **Gmail (mais rápido):** `SMTP_USER` = seu Gmail (`claricecouto2007@gmail.com`) e `SMTP_PASS` = uma *Senha de App* do Google (16 dígitos).
+     - **Brevo (300/dia grátis):** `BREVO_API_KEY` + `MAIL_FROM`.
+     - **Resend (100/dia grátis):** `RESEND_API_KEY` + `MAIL_FROM`.
+
 4. **Pronto! As tabelas são criadas sozinhas:**
    - Na primeira vez que alguém abrir o site, o servidor cria automaticamente as tabelas `config_stages`, `participants`, `marks` e `audit_logs` e insere as **7 etapas padrão**.
 

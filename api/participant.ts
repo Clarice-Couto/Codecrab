@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { issueParticipantToken, verifyParticipantToken } from './_lib/auth.js';
 import { dbQuery } from './_lib/db.js';
 import { getSearchParams, readJson, sendError, sendJson, type ApiReq, type ApiRes } from './_lib/http.js';
+import { sendCodeEmail } from './_lib/mailer.js';
 import { generateCode, isValidCode, normalizeCode } from '../functions/src/shared/code.js';
 import type { Stage } from '../functions/src/shared/progress.js';
 import {
@@ -97,11 +98,13 @@ export default async function handler(req: ApiReq, res: ApiRes) {
              VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $8, CASE WHEN $8 THEN NOW() ELSE NULL END, NOW())`,
             [pid, name, fName, email, phone, code, PRIVACY_VERSION, optIn],
           );
+          const emailSent = await sendCodeEmail(email, fName, code);
           return sendJson(res, 200, {
             pid,
             code,
             firstName: fName,
             token: issueParticipantToken(pid, code),
+            emailSent,
           });
         } catch (err) {
           const pgErr = err as { code?: string; constraint?: string };
